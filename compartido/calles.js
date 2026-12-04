@@ -13,6 +13,7 @@
     'Retiro': 'Ramos Mejía 1430',
     'Florida': 'Av. Corrientes y Florida',
     'Parque Centenario': 'Leopoldo Marechal y Franklin',
+    'Parque Chacabuco': 'Asamblea y Emilio Mitre',
     'Parque Patricios': 'Monteagudo y Patagones',
     'Parque Saavedra': 'García del Río y Conde',
     'Parque Mugica': 'Alberto Gerchunoff 6000',
@@ -57,6 +58,13 @@
       // Venancio Flores llega desde el 2901: alturas menores se cargan como 2901.
       { zona: '*', re: /^(av\.?\s*)?venancio\s+flores\s+(\d+)$/i,
         fn: (m) => (Number(m[2]) < 2901 ? 'Venancio Flores 2901' : m[0]), nota: 'Venancio Flores menor a 2901 → 2901' },
+      // River: Guillermo Udaondo con altura > 1500 se normaliza a 1500
+      { zona: 'River', re: /^(guillermo\s+)?udaondo\s+(\d{1,5}[a-z]?)$/i,
+        fn: (m) => { const h = parseInt(m[2], 10); return 'Guillermo Udaondo ' + (h > 1500 ? '1500' : m[2]); },
+        nota: 'Guillermo Udaondo mayor a 1500 → 1500' },
+      // River: Libertador normalización
+      { zona: 'River', re: /^(av\.?\s*)?libertador\s+(\d{1,5}[a-z]?)$/i,
+        fn: (m) => 'Libertador ' + m[2], nota: 'Libertador normalizado' },
       ...INTERIOR,
     ],
   };
