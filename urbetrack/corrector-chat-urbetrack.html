@@ -415,7 +415,7 @@
     'Jorge Newbery', 'Guzmán', 'Dorrego', 'Roque Pérez', 'Ramón Freire', 'García del Río', 'Superí', 'Chivilcoy',
     'Alberto Gerchunoff', 'Rogelio Yrurtia', 'Lincoln', 'Arenales', 'Nueva York', 'Brandsen',
     'Medrano', 'Bartolomé Mitre', 'Varela', 'Crisóstomo Álvarez', "O'Higgins", 'Juramento', 'Castañares', 'Defensa', 'Leopoldo Marechal', 'Franklin', 'Monteagudo', 'Patagones', 'Conde', 'Pedro de Mendoza',
-    'Chile', 'Belgrano', 'Independencia', 'Estados Unidos', 'Asamblea', 'Guillermo Udaondo', 'Libertador'];
+    'Chile', 'Belgrano', 'Independencia', 'Estados Unidos', 'Asamblea', 'Guillermo Udaondo', 'Libertador', 'Azcuenaga', 'Mitre', 'Larrea'];
   // Calles que el operador confirmó en el callejero de CABA aunque USIG no las tenga.
   // Dentro del rango de alturas se aceptan sin consultar USIG. Fuera del rango, sigue la verificación normal.
   const CALLES_VERIFICADAS = [
@@ -452,6 +452,8 @@
   CALLE_CLAVE.set('c arenales', 'Arenales'); // intersección en Plaza Arenales
   CALLE_CLAVE.set('varela', 'Av. Varela'); // es avenida (USIG: VARELA AV.)
   CALLE_CLAVE.set('juramento', 'Av. Juramento'); // es avenida (USIG: JURAMENTO AV.)
+  CALLE_CLAVE.set('mitre', 'Bartolomé Mitre'); // "Mitre" solo
+  CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
   // Abreviaturas de José León Suárez que escriben en el chat
   ['j.l. suares', 'j.l suares', 'jl suares', 'j.l. suarez'].forEach((k) => CALLE_CLAVE.set(k, 'José León Suárez'));
   // Agrega una calle oficial (por ejemplo la que devuelve USIG) para que el motor la reconozca después.
@@ -518,6 +520,22 @@
     d = d.replace(/\s+al\s+(?=\d)/i, ' ');
     const partes = d.split(/\s+y\s+/i);
     if (partes.length === 2) {
+      // Si una parte tiene número y la otra no, preferir la que tiene número
+      const tieneNumero1 = /\d{1,5}[a-z]?$/i.test(partes[0]);
+      const tieneNumero2 = /\d{1,5}[a-z]?$/i.test(partes[1]);
+      if (tieneNumero1 && !tieneNumero2) {
+        // Usar solo la primera parte con número
+        const n = normalizarNombre(partes[0], zona);
+        if (n.aviso) avisos.push(n.aviso);
+        return { direccion: n.nombre, avisos };
+      }
+      if (tieneNumero2 && !tieneNumero1) {
+        // Usar solo la segunda parte con número
+        const n = normalizarNombre(partes[1], zona);
+        if (n.aviso) avisos.push(n.aviso);
+        return { direccion: n.nombre, avisos };
+      }
+      // Si ambas o ninguna tiene número, mantener intersección
       const a = normalizarNombre(partes[0], zona), b = normalizarNombre(partes[1], zona);
       [a, b].forEach((x) => x.aviso && avisos.push(x.aviso));
       return { direccion: a.nombre + ' y ' + b.nombre, avisos };
