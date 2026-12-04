@@ -386,24 +386,18 @@
     ],
     'Cafecito': [
       { re: /interior del parque/i, to: 'Av. Figueroa Alcorta 2302' }
-    ],
-    'River': [
-      // Guillermo Udaondo: si la altura es mayor a 1500, bajar a 1500
-      { re: /^(guillermo\s+)?udaondo\s+(\d{1,5}[a-z]?)$/i, fn: (m) => { const h = parseInt(m[2], 10); return 'Guillermo Udaondo ' + (h > 1500 ? '1500' : m[2]); } },
-      // Libertador: solo detectar si está solo (no junto con otra calle)
-      { re: /^(av\.?\s*)?libertador\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Libertador ' + m[2] }
     ]
+    // River: las reglas están en compartido/calles.js
   };
 
   // Sin dirección (solo relevamientos, hojas de ruta, etc.). En secuestros se borra.
+  // Las demás están en compartido/calles.js
   const FALLBACK_SIN_DIRECCION = {
     'Mataderos': 'Bragado 6500',
     'Corrientes Cultural': 'Corrientes y Cerrito',
     'Parque 3 de Febrero': 'Infanta Isabel 400',
     'Plaza Francia': 'Junín 1750',
-    'Avellaneda': 'Avellaneda y Nazca',
-    'Parque Chacabuco': 'Asamblea y Emilio Mitre',
-    'Parque Centenario': 'Leopoldo Marechal y Franklin'
+    'Avellaneda': 'Avellaneda y Nazca'
   };
 
   // ---------- Normalización de calles ----------
