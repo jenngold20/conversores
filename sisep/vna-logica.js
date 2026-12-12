@@ -407,8 +407,8 @@ function prepararFila(rep, cfg) {
   if (!tieneFotos && (direccion || d.tipo)) observacion = observacion || 'Sin foto (obligatoria): no se carga';
   const subclasif = soloDireccion && d.tipo === 'No secuestro'
     ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')
-    : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : /sin incidencias?/i.test(rep.texto) ? 'Relevamiento sin incidencia' : '')
-    : d.clasif === 'Relevamiento' ? subRelevamiento(rep.texto) : '';
+    : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : 'Relevamiento sin incidencia')
+    : d.clasif === 'Relevamiento' ? (subRelevamiento(rep.texto) || 'SIN INCIDENCIAS') : '';
 
   return {
     id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
