@@ -986,6 +986,11 @@ else root.VNA = API;
     $('dropChat').classList.add('has-file');
     chatNombre = f.name.replace(/\.txt$/i, '');
     chatTexto = await f.text();
+    // Venta ilegal en polígono: la zona sale del título del chat (ej. "WhatsApp Chat - Once.txt" → Once).
+    if ($('operativo').value === 'Venta ilegal' && $('subnivel').value === 'Polígono') {
+      const zonaTitulo = zonaDeTexto(chatNombre, 'Venta ilegal');
+      if (zonaTitulo) $('zona').value = zonaTitulo;
+    }
     convertir();
   });
   $('fotos').addEventListener('change', (ev) => {
