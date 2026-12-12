@@ -389,7 +389,7 @@ const PARTIDO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Pl
 const ZONAS_POR_OPERATIVO = { 'Venta ilegal': POLIGONOS, 'Evento masivo': EVENTO, 'Partido de fútbol': PARTIDO };
 const TIPOS = ['Secuestro', 'No secuestro', 'Acta de intimación'];
 const SUB_RELEVAMIENTO = ['MANTERO', 'PARRILLA', 'PUESTO SIN PERMISO', 'PUESTO CON PERMISO', 'VENDEDOR AMBULANTE',
-  'FOOD TRUCK', 'ARTESANO', 'SIN INCIDENCIAS', 'DERIVADO'];
+  'FOOD TRUCK', 'ARTESANO', 'SIN INCIDENCIAS', 'DERIVADO', 'COMERCIO', 'COMIDA ARTESANAL', 'CARRO CARTONERO'];
 const SUB_EVENTO = ['Disuasión', 'Relevamiento sin incidencia'];
 const MAX_FOTOS = 30;
 
@@ -397,6 +397,7 @@ const MAX_FOTOS = 30;
 const REGLAS_SUB = [
   [/sin incidencias?/i, 'SIN INCIDENCIAS'], [/parrilla/i, 'PARRILLA'], [/mantero/i, 'MANTERO'],
   [/vendedor(es)? ambulante|vendedor(es)?\b/i, 'VENDEDOR AMBULANTE'], [/food ?truck/i, 'FOOD TRUCK'],
+  [/comida artesanal/i, 'COMIDA ARTESANAL'], [/carros? cartoneros?/i, 'CARRO CARTONERO'], [/\bcomercios?\b/i, 'COMERCIO'],
   [/artesan/i, 'ARTESANO'], [/puesto con permiso/i, 'PUESTO CON PERMISO'], [/puesto/i, 'PUESTO SIN PERMISO'],
 ];
 
@@ -718,6 +719,9 @@ function prepararFila(rep, cfg) {
   const d = clasificar(rep.texto, tieneFotos);
   if (rep.acta) d.acta = rep.acta;
   const notas = [];
+  // Lo encontrado escrito al lado de la altura ("Ramos Mejía 1398 mantero") no es parte de la dirección.
+  const pegado = d.direccion && d.direccion.match(/^(.*?\d+)\s*[,;.:]?\s+(?:(?:\d+|un|una|dos|tres)\s+)?((?:manteros?|parrillas?|puestos?|vendedor(?:es)?|food ?trucks?|artesan[oa]s?|comida artesanal|carros? cartoneros?|comercios?)\b.*)$/i);
+  if (pegado) { d.direccion = pegado[1].trim(); notas.push(`se quitó de la dirección: "${pegado[2]}"`); }
   let observacion = d.observacion;
   if (!rep.texto && tieneFotos) observacion = 'Explicativa (foto sin texto)';
   if (!d.tipo && tieneFotos && d.direccion) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
