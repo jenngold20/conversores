@@ -872,6 +872,7 @@ else root.VNA = API;
   let filas = [];
   let chatTexto = '';
   let chatNombre = '';
+  let zonaDeTitulo = false; // la zona salió del título del chat: el desplegable se oculta
   let nombresFotos = null;
 
   const $ = (id) => document.getElementById(id);
@@ -896,7 +897,7 @@ else root.VNA = API;
     $('lblSubnivel').style.display = esVenta ? '' : 'none';
     const sub = $('subnivel').value;
     const usaZona = !esVenta || sub === 'Polígono';
-    $('lblZona').style.display = usaZona ? '' : 'none';
+    $('lblZona').style.display = usaZona && !zonaDeTitulo ? '' : 'none';
     const lista = VNA.ZONAS_POR_OPERATIVO[op] || [];
     const actual = $('zona').value;
     $('zona').innerHTML = '<option value="">— elegir —</option>' + lista.map((z) => `<option>${esc(z)}</option>`).join('');
@@ -987,10 +988,12 @@ else root.VNA = API;
     chatNombre = f.name.replace(/\.txt$/i, '');
     chatTexto = await f.text();
     // Venta ilegal en polígono: la zona sale del título del chat (ej. "WhatsApp Chat - Once.txt" → Once).
+    zonaDeTitulo = false;
     if ($('operativo').value === 'Venta ilegal' && $('subnivel').value === 'Polígono') {
       const zonaTitulo = zonaDeTexto(chatNombre, 'Venta ilegal');
-      if (zonaTitulo) $('zona').value = zonaTitulo;
+      if (zonaTitulo) { $('zona').value = zonaTitulo; zonaDeTitulo = true; }
     }
+    llenarZonas();
     convertir();
   });
   $('fotos').addEventListener('change', (ev) => {
@@ -1000,8 +1003,8 @@ else root.VNA = API;
     $('dropFotos').classList.toggle('has-file', n > 0);
     convertir();
   });
-  $('operativo').addEventListener('change', () => { llenarZonas(); convertir(); });
-  $('subnivel').addEventListener('change', () => { llenarZonas(); convertir(); });
+  $('operativo').addEventListener('change', () => { zonaDeTitulo = false; llenarZonas(); convertir(); });
+  $('subnivel').addEventListener('change', () => { zonaDeTitulo = false; llenarZonas(); convertir(); });
   ['zona', 'ventana', 'reglas', 'altura'].forEach((id) => $(id).addEventListener('change', convertir));
 
   $('descargar').addEventListener('click', () => {
