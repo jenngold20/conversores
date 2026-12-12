@@ -11,6 +11,7 @@
   .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
   .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
   label { font-size: 13px; color: #475569; display: flex; flex-direction: column; gap: 4px; }
+  label.check { flex-direction: row; align-items: center; gap: 6px; }
   select, input[type=text], input[type=date] { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
   button { padding: 8px 14px; border: 0; border-radius: 6px; background: #4f46e5; color: #fff; font-size: 14px; cursor: pointer; }
   button:disabled { background: #cbd5e1; cursor: default; }
@@ -39,19 +40,22 @@
   </div>
 </div>
 
-<div class="card" id="perfil">
+<div class="card">
   <div class="row">
     <label>Operativo
-      <select id="operativo"><option>Venta ilegal</option></select>
+      <select id="operativo">
+        <option>Venta ilegal</option><option>Evento masivo</option><option>Partido de fútbol</option>
+      </select>
     </label>
-    <label>Subnivel
+    <label id="lblSubnivel">Subnivel
       <select id="subnivel"><option>Polígono</option><option>Patrulla</option></select>
     </label>
     <label id="lblZona">Zona para todo el chat
       <select id="zona"></select>
     </label>
-    <label><input type="checkbox" id="reglas" checked> Reglas de calles por zona</label>
-    <label><input type="checkbox" id="altura" checked> Altura en 00 → una más</label>
+    <label class="check"><input type="checkbox" id="reglas" checked> Reglas de calles por zona</label>
+    <label class="check"><input type="checkbox" id="altura" checked> Altura en 00 → una más</label>
+    <label class="check"><input type="checkbox" id="usig" checked> Verificar calles en USIG</label>
   </div>
 </div>
 
@@ -85,68 +89,81 @@
   const VNA = window.VNA, UB = window.UrbeTransform;
   const PERFIL = 'distrito-govna';
   const IMG_RE = /\.(jpe?g|png|webp|gif|heic|mp4|opus|ogg|m4a|pdf)$/i;
+  const USIG = 'https://ws.usig.buenosaires.gob.ar/rest/normalizar_y_geocodificar_direcciones?';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   let filas = [], chatNombre = '', chatTexto = '', nombresFotos = null;
-  let subnivelDeTitulo = false, zonaDeTitulo = false;
+  let subnivelDeTitulo = false, zonaDeTitulo = false, corriendoUsig = false;
 
-  // Cómo se escribe una fecha para el motor de Urbetrack (ej. "7/12/2026, 11:28 a. m.")
+  // Tipo de archivo que espera Urbetrack para cada operativo.
+  const tipoUrbe = () => ({ 'Evento masivo': 'evento', 'Partido de fútbol': 'futbol' })[$('operativo').value] || null;
+  const esVenta = () => $('operativo').value === 'Venta ilegal';
+
+  // Fecha como la lee Urbetrack (ej. "7/12/2026, 11:28 a. m.")
   function stampDe(d) {
     const h = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
     return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${h % 12 || 12}:${mm} ${h < 12 ? 'a' : 'p'}. m.`;
   }
   const fechaIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 
-  // Texto de la fila tal como lo lee Urbetrack: tipo, zona, dirección y qué encontró.
+  // Texto de la fila tal como lo lee Urbetrack.
   function captionUrbetrack(f) {
-    const disuasion = /disu[a-záéíóú]*n\b/i.test(f.texto || '');
-    const tipoW = f.tipo === 'Secuestro' ? 'Secuestro' : (disuasion ? 'Disuasión' : 'Relevamiento');
-    const lineas = [tipoW, f.zona, f.direccion];
-    if (f.tipo === 'Secuestro') { if (f.acta) lineas.push(f.acta); }
-    else lineas.push(f.subclasif || 'Sin incidencias');
-    return lineas.join('\n');
+    if (esVenta()) {
+      const disuasion = /disu[a-záéíóú]*n\b/i.test(f.texto || '');
+      const tipoW = f.tipo === 'Secuestro' ? 'Secuestro' : (disuasion ? 'Disuasión' : 'Relevamiento');
+      const lineas = [tipoW, f.zona, f.direccion];
+      if (f.tipo === 'Secuestro') { if (f.acta) lineas.push(f.acta); }
+      else lineas.push(f.subclasif || 'Sin incidencias');
+      return lineas.join('\n');
+    }
+    // Evento masivo y partido de fútbol: Evento (o Disuasión con su infractor si lo dice el texto).
+    if (f.subclasif === 'Disuasión') {
+      const lineas = ['Disuasión', f.zona, f.direccion];
+      const infra = /mantero/i.test(f.texto || '') ? 'MANTERO' : '';
+      if (infra) lineas.push(infra);
+      return lineas.join('\n');
+    }
+    return ['Evento', f.zona, f.direccion].join('\n');
   }
 
-  // Filas de Urbetrack a partir de la tabla (siempre desde el estado actual).
+  // Filas de Urbetrack desde la tabla (siempre desde el estado actual).
   function filasUrbetrack() {
     const salida = [], fallos = [];
     for (const f of filas.filter((x) => x.incluir)) {
       if (!f.zona) { fallos.push(`fila ${f.id}: falta la zona para Urbetrack`); continue; }
-      const r = UB.filaDesdeTexto(captionUrbetrack(f), stampDe(f.fecha), null);
+      const r = UB.filaDesdeTexto(captionUrbetrack(f), stampDe(f.fecha), tipoUrbe());
       if (r.error) { fallos.push(`fila ${f.id}: ${r.error}`); continue; }
-      for (const fila of r.filas) {
-        fila.files = (f.fotos || []).slice();
-        salida.push(fila);
-      }
+      for (const fila of r.filas) { fila.files = (f.fotos || []).slice(); salida.push(fila); }
     }
     return { salida, fallos };
   }
 
-  // Filas del JSON de SISEP: solo relevamientos (los secuestros y actas se cargan a mano).
+  // Filas del JSON de SISEP: relevamientos y eventos (secuestros y actas se cargan a mano).
   function filasSisep() {
     return filas.filter((f) => f.incluir && f.tipo === 'No secuestro');
   }
 
   function recalcular(f) {
     f.errores = VNA.validar(f, nombresFotos);
+    if (f.usig === 'no') f.errores.push('USIG no encuentra esta dirección (revisar tipeo o altura)');
     f.estado = f.incluir ? (f.errores.length ? 'revisar' : 'lista') : 'no se carga';
   }
 
   function visible(f) {
-    const d = f.fecha; const iso = fechaIso(d);
+    const iso = fechaIso(f.fecha);
     const desde = $('desde').value, hasta = $('hasta').value;
     return (!desde || iso >= desde) && (!hasta || iso <= hasta);
   }
 
   function renderTabla() {
-    const zonas = VNA.ZONAS_POR_OPERATIVO['Venta ilegal'] || [];
-    const sinZona = $('subnivel').value !== 'Polígono';
     if (!filas.length) return;
+    const zonas = VNA.ZONAS_POR_OPERATIVO[$('operativo').value] || [];
+    const sinZona = esVenta() && $('subnivel').value !== 'Polígono';
     $('cuerpo').innerHTML = filas.map((f, i) => {
-      const subs = f.tipo === 'No secuestro' ? VNA.SUB_RELEVAMIENTO : [];
+      const subs = f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
-      const manual = f.tipo !== 'No secuestro' && f.tipo ? `<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
+      const manual = f.tipo && f.tipo !== 'No secuestro' ? `<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
       return `<tr class="${visible(f) ? '' : 'oculta'}" data-i="${i}">
         <td>${f.id}</td>
         <td><span class="pill ${f.estado === 'lista' ? 'lista' : f.estado === 'revisar' ? 'revisar' : 'nocarga'}">${esc(f.estado)}</span></td>
@@ -166,29 +183,85 @@
 
   function actualizarResumen() {
     const incl = filas.filter((f) => f.incluir);
-    const sis = filasSisep().length;
     const { salida, fallos } = filasUrbetrack();
-    $('resumen').textContent = `Reportes: ${filas.length} · Para cargar: ${incl.length} · SISEP (JSON): ${sis} · Urbetrack (Excel): ${salida.length} filas`;
+    $('resumen').textContent = `Reportes: ${filas.length} · Para cargar: ${incl.length} · SISEP (JSON): ${filasSisep().length} · Urbetrack (Excel): ${salida.length} filas`;
     $('avisos').innerHTML = fallos.length ? 'No pasan a Urbetrack: ' + fallos.map(esc).join(' · ') : '';
-    $('descargarSisep').disabled = !filas.length;
-    $('descargarUrbe').disabled = !filas.length;
+    $('descargarSisep').disabled = !filas.length || corriendoUsig;
+    $('descargarUrbe').disabled = !filas.length || corriendoUsig;
   }
 
-  function convertir() {
+  // ---------- USIG: nombres que el motor no conoce y altura que no existe ----------
+  const sinAc = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const CONECTORES_UI = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
+  function nombreOficial(calle) {
+    let s = String(calle).replace(/\s+(AV|CALLE|PJE|PASAJE)\.?$/i, '').replace(/^del\s+/i, '').trim();
+    if (s.includes(',')) { const [a, b] = s.split(',').map((x) => x.trim()); s = b + ' ' + a; }
+    return s.split(/\s+/).map((p, i) => (i > 0 && CONECTORES_UI.includes(p.toLowerCase()) ? p.toLowerCase()
+      : p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())).join(' ');
+  }
+  function parecida(escrito, oficial) {
+    const tokens = (s) => sinAc(s).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((t) => t.length >= 3);
+    const a = tokens(escrito), b = tokens(oficial);
+    return a.length > 0 && a.every((t) => b.includes(t));
+  }
+
+  async function usigVerificar(progreso) {
+    const unicas = [...new Set(filas.filter((f) => f.incluir && f.direccion).map((f) => f.direccion))];
+    let n = 0;
+    for (const dir of unicas) {
+      n++; progreso(n, unicas.length);
+      if (/ y /i.test(dir)) continue; // intersecciones: se revisan a mano
+      const m = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(dir);
+      if (!m) continue;
+      const nombre = m[1].replace(/^Av\.\s+/, '');
+      const aprender = UB.normalizarNombre(nombre, '').aviso;
+      try {
+        const r = await fetch(USIG + new URLSearchParams({ calle: (aprender ? nombre : m[1].replace(/^Av\.\s+/, 'Av ')), altura: m[2], desambiguar: '1' }));
+        const datos = await r.json();
+        const norm = datos.Normalizacion || {};
+        const dirs = (norm.DireccionesCalleAltura && norm.DireccionesCalleAltura.direcciones) || [];
+        // Nombre que el motor no conoce: se aprende el nombre oficial si coincide con el escrito.
+        if (aprender && norm.TipoResultado === 'DireccionNormalizada' && dirs.length) {
+          const oficial = nombreOficial(dirs[0].Calle);
+          if (parecida(nombre, oficial)) UB.registrarCalle(oficial);
+        }
+        const ok = norm.TipoResultado === 'DireccionNormalizada';
+        const candidatas = dirs.length ? dirs : ((norm.DireccionesCalleAltura && norm.DireccionesCalleAltura.direcciones) || []);
+        const ambiguo = norm.TipoResultado === 'Ambiguedad' && candidatas.some((c) => parecida(nombre, nombreOficial(c.Calle)));
+        for (const f of filas) if (f.direccion === dir) f.usig = (ok || ambiguo) ? 'ok' : 'no';
+      } catch (e) {
+        return 'No se pudo consultar USIG. Revisá la conexión o desmarcá la opción.';
+      }
+    }
+    return null;
+  }
+
+  async function convertir() {
     if (!chatTexto) return;
-    const cfg = { operativo: 'Venta ilegal', subnivel: $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
+    const cfg = { operativo: $('operativo').value, subnivel: $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
       reglas: $('reglas').checked, alturaAjuste: $('altura').checked };
     filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas;
-    filas.forEach((f) => recalcular(f));
+    filas.forEach((f) => { f.usig = null; recalcular(f); });
     renderTabla();
+    if ($('usig').checked && filas.length) {
+      corriendoUsig = true; actualizarResumen();
+      $('avisos').textContent = 'Verificando calles en USIG…';
+      const error = await usigVerificar((i, t) => { $('avisos').textContent = `USIG ${i}/${t}`; });
+      corriendoUsig = false;
+      filas.forEach((f) => recalcular(f));
+      renderTabla();
+      if (error) $('avisos').textContent = error;
+    }
   }
 
   function llenarZonas() {
-    const lista = VNA.ZONAS_POR_OPERATIVO['Venta ilegal'] || [];
+    const op = $('operativo').value;
+    const lista = VNA.ZONAS_POR_OPERATIVO[op] || [];
     const actual = $('zona').value;
     $('zona').innerHTML = '<option value="">— elegir —</option>' + lista.map((z) => `<option>${esc(z)}</option>`).join('');
     if (lista.includes(actual)) $('zona').value = actual;
-    $('lblZona').style.display = $('subnivel').value === 'Polígono' && !zonaDeTitulo ? '' : 'none';
+    $('lblSubnivel').style.display = esVenta() ? '' : 'none';
+    $('lblZona').style.display = (esVenta() && $('subnivel').value === 'Polígono' && !zonaDeTitulo) || !esVenta() ? '' : 'none';
   }
 
   // Carpeta del chat: el .txt es el chat y el resto de los archivos son las fotos.
@@ -201,27 +274,27 @@
     nombresFotos = new Set(archivos.filter((f) => IMG_RE.test(f.name)).map((f) => f.name.toLowerCase()));
     $('chatInfo').textContent = `${chatNombre} · ${nombresFotos.size} archivos en la carpeta`;
 
-    // Título del chat: "patrulla" → subnivel Patrulla; una zona del polígono → zona del chat.
-    if (subnivelDeTitulo) $('subnivel').value = 'Polígono';
-    subnivelDeTitulo = false;
-    if (/patrulla/i.test(chatNombre)) { $('subnivel').value = 'Patrulla'; subnivelDeTitulo = true; }
-    if (zonaDeTitulo) $('zona').value = '';
-    zonaDeTitulo = false;
-    if ($('subnivel').value === 'Polígono') {
-      const zt = VNA.zonaDeTexto(chatNombre, 'Venta ilegal');
-      if (zt) { $('zona').value = zt; zonaDeTitulo = true; }
+    // Título del chat (Venta ilegal): "patrulla" → subnivel Patrulla; una zona del polígono → zona del chat.
+    if (esVenta()) {
+      if (subnivelDeTitulo) $('subnivel').value = 'Polígono';
+      subnivelDeTitulo = false;
+      if (/patrulla/i.test(chatNombre)) { $('subnivel').value = 'Patrulla'; subnivelDeTitulo = true; }
+      if (zonaDeTitulo) $('zona').value = '';
+      zonaDeTitulo = false;
+      if ($('subnivel').value === 'Polígono') {
+        const zt = VNA.zonaDeTexto(chatNombre, 'Venta ilegal');
+        if (zt) { $('zona').value = zt; zonaDeTitulo = true; }
+      }
     }
     llenarZonas();
     $('descargarSisep').disabled = false;
     $('descargarUrbe').disabled = false;
-    convertir();
+    await convertir();
   });
 
-  // Cambios en el perfil: se vuelve a convertir con el mismo chat.
-  ['subnivel', 'zona', 'reglas', 'altura'].forEach((id) => $(id).addEventListener('change', () => {
-    if (id === 'subnivel') { subnivelDeTitulo = false; zonaDeTitulo = false; llenarZonas(); }
-    convertir();
-  }));
+  $('operativo').addEventListener('change', () => { subnivelDeTitulo = false; zonaDeTitulo = false; llenarZonas(); convertir(); });
+  $('subnivel').addEventListener('change', () => { subnivelDeTitulo = false; zonaDeTitulo = false; llenarZonas(); convertir(); });
+  ['zona', 'reglas', 'altura', 'usig'].forEach((id) => $(id).addEventListener('change', () => { if (id === 'zona') zonaDeTitulo = false; convertir(); }));
 
   // Tabla: cada cambio actualiza la fila y se usa en las dos descargas.
   $('cuerpo').addEventListener('change', (ev) => {
@@ -232,6 +305,7 @@
     if (k === 'incluir') f.incluir = ev.target.checked;
     else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona') f[k] = ev.target.value.trim();
     if (k === 'tipo' && ev.target.value !== 'No secuestro') f.subclasif = '';
+    if (k === 'direccion') f.usig = null;
     recalcular(f);
     renderTabla();
   });
