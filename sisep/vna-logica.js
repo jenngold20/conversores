@@ -1,0 +1,512 @@
+(function (root) {
+'use strict';
+
+// ---------- Listas oficiales de SISEP (verificadas con capturas del formulario) ----------
+const POLIGONOS = ['Avellaneda', 'Once', 'Retiro', 'Caminito', 'San Telmo', 'Corrientes Cultural', 'Constitución',
+  'Liniers', 'Barrio Chino', 'Boulevard Cerviño', 'Parque Centenario', 'Parque Patricios', 'Parque Los Andes',
+  'Mataderos', 'Florida', 'Plaza Francia', 'Plaza Serrano', 'Parque 3 de Febrero', 'Parque Saavedra', 'Obelisco',
+  'Teatros', 'Parque Mujica', 'Plaza Arenales'];
+const EVENTO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Plate Estadio', 'Campo Argentino de Polo',
+  'Ferro Estadio', 'Huracán Estadio', 'Luna Park', 'Movistar Arena', 'All Boys Estadio', 'Parque de la Ciudad',
+  'Riestra Estadio', 'San Lorenzo Estadio', 'Teatro de Flores', 'Vélez Sarsfield Estadio', 'Parque Roca', 'La Rural',
+  'Parque Sarmiento', 'Microcentro', 'Otros'];
+// Partido de fútbol: lista del código (no verificada con captura todavía).
+const PARTIDO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Plate Estadio', 'Ferro Estadio',
+  'Huracán Estadio', 'All Boys Estadio', 'Riestra Estadio', 'San Lorenzo Estadio', 'Vélez Sarsfield Estadio', 'Otros'];
+const ZONAS_POR_OPERATIVO = { 'Venta ilegal': POLIGONOS, 'Evento masivo': EVENTO, 'Partido de fútbol': PARTIDO };
+const TIPOS = ['Secuestro', 'No secuestro', 'Acta de intimación'];
+const SUB_RELEVAMIENTO = ['MANTERO', 'PARRILLA', 'PUESTO SIN PERMISO', 'PUESTO CON PERMISO', 'VENDEDOR AMBULANTE',
+  'FOOD TRUCK', 'ARTESANO', 'SIN INCIDENCIAS', 'DERIVADO', 'COMERCIO', 'COMIDA ARTESANAL', 'CARRO CARTONERO'];
+const SUB_EVENTO = ['Disuasión', 'Relevamiento sin incidencia'];
+const MAX_FOTOS = 30;
+
+// Palabras del texto → subclasificación de Relevamiento (la primera que coincide gana).
+const REGLAS_SUB = [
+  [/sin incidencias?/i, 'SIN INCIDENCIAS'], [/parrilla/i, 'PARRILLA'], [/mantero/i, 'MANTERO'],
+  [/vendedor(es)? ambulante|vendedor(es)?\b/i, 'VENDEDOR AMBULANTE'], [/food ?truck/i, 'FOOD TRUCK'],
+  [/comida artesanal/i, 'COMIDA ARTESANAL'], [/carros? cartoneros?/i, 'CARRO CARTONERO'], [/\bcomercios?\b/i, 'COMERCIO'],
+  [/artesan/i, 'ARTESANO'], [/puesto con permiso/i, 'PUESTO CON PERMISO'], [/puesto/i, 'PUESTO SIN PERMISO'],
+];
+
+// Estadio o lugar que aparece en el texto → zona de Evento/Partido.
+const ALIAS_ZONA = {
+  'Argentinos Juniors Estadio': ['argentinos'], 'Boca Juniors Estadio': ['boca'], 'River Plate Estadio': ['river'],
+  'Campo Argentino de Polo': ['campo argentino', 'polo'], 'Ferro Estadio': ['ferro'], 'Huracán Estadio': ['huracan'],
+  'Luna Park': ['luna park'], 'Movistar Arena': ['movistar'], 'All Boys Estadio': ['all boys'],
+  'Parque de la Ciudad': ['parque de la ciudad'], 'Riestra Estadio': ['riestra'], 'San Lorenzo Estadio': ['san lorenzo'],
+  'Teatro de Flores': ['teatro de flores'], 'Vélez Sarsfield Estadio': ['velez'], 'Parque Roca': ['parque roca'],
+  'La Rural': ['la rural'], 'Parque Sarmiento': ['parque sarmiento'], 'Microcentro': ['microcentro'],
+};
+
+// Reglas de corrección de calles (tomadas del prompt de Urbetrack y del manual).
+// zona: nombre exacto del desplegable de SISEP. re: patrón sobre la dirección. vacia: aplica si no hay dirección
+// (solo en relevamientos). activa:false = no se aplica hasta confirmar. por: texto nuevo o función(match) → texto|null.
+const REGLAS_CALLE = [
+  { zona: 'Once', re: /\bplaza\b/i, por: 'Rivadavia y Pueyrredón', nota: 'plaza → Rivadavia y Pueyrredón (Urbetrack)' },
+  { zona: 'San Telmo', vacia: true, por: 'Defensa 1080', nota: 'sin dirección → Defensa 1080 (San Telmo)' },
+  { zona: 'Parque 3 de Febrero', vacia: true, por: 'Infanta Isabel 400', nota: 'sin dirección → Infanta Isabel 400 (Urbetrack)' },
+  { zona: 'Mataderos', vacia: true, por: 'Bragado 6500', nota: 'sin dirección → Bragado 6500 (Urbetrack)' },
+  { zona: 'Avellaneda', vacia: true, por: 'Avellaneda y Nazca', nota: 'sin dirección → Avellaneda y Nazca (Urbetrack)' },
+  { zona: 'Plaza Francia', vacia: true, por: 'Junín 1750', nota: 'sin dirección → Junín 1750 (Urbetrack)' },
+];
+
+const HORA = '\\d{1,2}:\\d{2}(?::\\d{2})?(?:\\s?[ap]\\.?\\s?m\\.?)?';
+const RE_ANDROID = new RegExp('^(\\d{1,2}/\\d{1,2}/\\d{2,4}), (' + HORA + ') - (.*)$', 'i');
+const RE_IOS = new RegExp('^\\[(\\d{1,2}/\\d{1,2}/\\d{2,4}), (' + HORA + ')\\] (.*)$', 'i');
+const RE_INVIS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g;
+const RE_ADJUNTO = /archivo adjunto|file attached|<adjunto:|<attached:/i;
+const RE_ARCHIVO = /([^\s<>():]+\.[A-Za-z0-9]{2,5})/;
+const RE_RUIDO = /^<?(multimedia omitido|media omitted|mensaje eliminado|this message was deleted)/i;
+const RE_EDITADO = /\s*<Se editó este mensaje\.?>/i;
+const RE_ACTA = /\bAS\s?:?\s?(\d{5,})\b/i;
+const RE_ACTA_SUELTA = /\bacta\s+(?:de\s+)?secuestro:?\s*(\d{5,})\b/i;
+const RE_SIN_INC = /sin incidencias?/i;
+const RE_EXPLICATIVO = /secuest|dep[oó]sito|descarg/i;
+const RE_DIR_NUM = /\d|^(av\.?|avenida|calle)\s/i;
+const RE_PARENTESIS = /^(.*?)\s*\(([^)]*)\)\s*(.*)$/;
+const RE_COMENTARIO_SIN = /(?:[.,;]\s*|\s+)sin\s+(?:incidencias?|novedades?|inconvenientes?|personas?|mercader[ií]as?|secuestros?|cambios?|movimientos?)\b.*$/i;
+const RE_COMENTARIO_FINAL = /(?:[.,;]\s*|\s+)(?:todo\s+(?:bien|ok|normal|tranquilo)|normal|tranquilo|ok|bien)\.?\s*$/i;
+const RE_CRUCE = /(?:[.,;]\s*|\s+)(?:esquina|esq)\b\.?.*$/i;
+const RE_CRUCE_SIN_ALTURA = /^([^\d,;()]{3,40}?)\s+(?:y|esquina|esq\.?)\s+([^\d,;()]{3,40}?)\.?$/i;
+const RE_NO_ES_CALLE = /\b(sin|secuest\w*|operativo|personal|todo|ok|polic[ií]a|gracias|buen)\b/i;
+const RE_COMENTARIO = /^\s*(sin|todo|ok|bien)\b/i;
+
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+  .replace(/[^a-z0-9]+/g, ' ').trim();
+const sinAcentos = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const pad = (n) => String(n).padStart(2, '0');
+
+function fechaHora(fecha, hora, dmy) {
+  let [d, m, y] = fecha.split('/').map(Number);
+  if (!dmy) { const t = d; d = m; m = t; }
+  if (y < 100) y += 2000;
+  const h = hora.trim().toLowerCase().replace(/\./g, '').replace(/\s+/g, '');
+  const mt = h.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?(am|pm)?/);
+  let hh = Number(mt[1]);
+  if (mt[4] === 'pm' && hh < 12) hh += 12;
+  if (mt[4] === 'am' && hh === 12) hh = 0;
+  return new Date(y, m - 1, d, hh, Number(mt[2]), Number(mt[3] || 0));
+}
+
+function leerMensajes(texto, dmy) {
+  const mensajes = [];
+  let ultimo = null;
+  for (const crudo of texto.replace(/^\ufeff/, '').split(/\r?\n/)) {
+    const linea = crudo.replace(RE_INVIS, '').replace(/\s+$/, '');
+    const m = linea.match(RE_ANDROID) || linea.match(RE_IOS);
+    if (m) {
+      const dt = fechaHora(m[1], m[2], dmy);
+      const autor = m[3].match(/^([^:]+?): ([\s\S]*)$/);
+      if (autor) { ultimo = { dt, remitente: autor[1].trim(), texto: autor[2] }; mensajes.push(ultimo); }
+      else ultimo = null; // mensaje de sistema
+    } else if (ultimo) {
+      ultimo.texto += '\n' + linea;
+    }
+  }
+  return mensajes;
+}
+
+function separarAdjunto(texto) {
+  const lineas = texto.split('\n');
+  if (!RE_ADJUNTO.test(lineas[0])) return [null, texto.trim()];
+  const enlace = lineas[0].match(/<(?:adjunto|attached):\s*([^\s>]+)[^>]*>?/i);
+  const archivo = enlace ? enlace[1] : (lineas[0].match(RE_ARCHIVO) || [])[1];
+  if (!archivo) return [null, texto.trim()];
+  const enLinea = lineas[0].replace(enlace ? enlace[0] : archivo, ' ').replace(/archivo adjunto|file attached/gi, ' ')
+    .replace(/[<>()]/g, ' ').replace(/\s+/g, ' ').trim();
+  return [archivo, [enLinea, ...lineas.slice(1)].filter(Boolean).join('\n').trim()];
+}
+
+// Nombre de polígono (ej. "Parque 3 de Febrero"): no es una dirección. Se reconoce por palabras, sin tildes.
+const ZONAS_MAS_LARGAS = [...POLIGONOS].sort((a, b) => b.length - a.length);
+const esZona = (l) => POLIGONOS.some((z) => sinAcentos(z) === sinAcentos(l.trim()));
+function quitarZonaInicial(t) {
+  const w = t.trim().split(/\s+/);
+  for (const z of ZONAS_MAS_LARGAS) {
+    const n = z.split(' ').length;
+    if (w.length > n && sinAcentos(w.slice(0, n).join(' ')) === sinAcentos(z)) return w.slice(n).join(' ');
+  }
+  return t;
+}
+
+const limpiarComentario = (s) => s.replace(RE_COMENTARIO_SIN, '').replace(RE_COMENTARIO_FINAL, '')
+  .replace(RE_CRUCE, '').replace(/[.,;]+$/, '').trim();
+
+function interseccion(linea) {
+  const m = linea.trim().match(RE_CRUCE_SIN_ALTURA);
+  if (!m) return '';
+  const palabras = (s) => s.trim().split(/\s+/).length;
+  if (palabras(m[1]) > 4 || palabras(m[2]) > 4) return '';
+  if (RE_NO_ES_CALLE.test(linea)) return '';
+  return `${m[1].trim()} y ${m[2].trim()}`;
+}
+
+// Dirección dentro de una línea con guiones, "Dirección:" o "Av/Calle".
+function direccionDeTexto(linea) {
+  let candidato = '';
+  const dir = linea.match(/direcci[oó]n:\s*(.+)$/i);
+  if (dir) candidato = dir[1];
+  else candidato = linea.split(/\s+[-–]\s+/).slice(1).find((p) => RE_DIR_NUM.test(p)) || '';
+  if (!candidato) {
+    const re = /\b(av\.?|avenida|calle)\s/gi;
+    let ultimo = -1;
+    for (let m = re.exec(linea); m; m = re.exec(linea)) ultimo = m.index;
+    if (ultimo >= 0) candidato = linea.slice(ultimo);
+  }
+  if (!candidato) {
+    const tramo = linea.split(/\s+[-–]\s+/).find((p) => /\d/.test(p)) || '';
+    candidato = tramo.split(/\s+en\s+/i).pop().split(/\.\s+/).pop().trim();
+  }
+  candidato = candidato.split(/\s*[-–]\s*/)[0].replace(/[.;]+$/, '').trim();
+  if (!/\d/.test(candidato)) return '';
+  return candidato.replace(/\s+al\s+(\d+)/i, ' $1').replace(/^(av|avda|avenida)(\.|\s)\s*/i, 'Av. ');
+}
+
+function clasificar(texto, conFotos) {
+  const d = { tipo: '', clasif: '', direccion: '', observacion: '', acta: '', articulos: '', bultos: '' };
+  const limpio = texto.replace(RE_EDITADO, '').trim();
+  const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim()).filter(Boolean);
+  const esActa = (l) => RE_ACTA.test(l) || RE_ACTA_SUELTA.test(l);
+
+  if (lineas.length) {
+    const primera = lineas[0];
+    let resto = null;
+    if (/^secuestro\b/i.test(primera)) { d.tipo = 'Secuestro'; resto = primera.replace(/^secuestro\b/i, '').trim(); }
+    else if (/^relevamiento\b/i.test(primera)) {
+      d.tipo = 'No secuestro'; d.clasif = 'Relevamiento';
+      resto = primera.replace(/^relevamiento\b/i, '').trim();
+    }
+    if (resto !== null) {
+      if (resto && !RE_SIN_INC.test(resto)) d.direccion = quitarZonaInicial(resto);
+      else {
+        // Dirección en la línea siguiente: la primera con letras y números que no sea acta, comentario ni nombre de zona.
+        const conNumero = lineas.slice(1).find((l) => /[a-záéíóúñ]/i.test(l) && /\d/.test(l) && !esActa(l)
+          && !RE_COMENTARIO.test(l) && !RE_SIN_INC.test(l) && !esZona(l));
+        if (conNumero) d.direccion = conNumero;
+        else {
+          // Lugar sin altura seguido de comentario ("Centro de trasbordo" + "Sin incidencias"): el lugar es la dirección.
+          const sinNumero = lineas.slice(1).find((l, i) => /[a-záéíóúñ]/i.test(l) && !esActa(l) && !RE_COMENTARIO.test(l)
+            && !RE_SIN_INC.test(l) && !esZona(l) && !/^\d+$/.test(l) && (lineas[i + 2] === undefined || RE_COMENTARIO.test(lineas[i + 2])
+              || RE_SIN_INC.test(lineas[i + 2] || '')));
+          if (sinNumero) d.direccion = sinNumero;
+        }
+      }
+    }
+  }
+  if (!d.tipo && (lineas.some((l) => /^secuestro$/i.test(l)) || RE_ACTA.test(limpio) || RE_ACTA_SUELTA.test(limpio))) {
+    d.tipo = 'Secuestro';
+  }
+  if (!d.tipo && conFotos && RE_SIN_INC.test(limpio)) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
+  if (!d.direccion) {
+    for (const linea of lineas) {
+      if (esActa(linea)) continue;
+      const x = direccionDeTexto(linea);
+      if (x) { d.direccion = x; break; }
+    }
+  }
+  if (!d.direccion) {
+    for (const linea of lineas) {
+      if (esActa(linea)) continue;
+      if (linea.length <= 80 && RE_DIR_NUM.test(linea) && !RE_EXPLICATIVO.test(linea) && !esZona(linea)) { d.direccion = linea; break; }
+    }
+  }
+  if (!d.direccion) {
+    for (const linea of lineas) { const x = interseccion(linea); if (x) { d.direccion = x; break; } }
+  }
+  d.direccion = limpiarComentario(d.direccion);
+  const p = d.direccion.match(RE_PARENTESIS);
+  if (p) { d.direccion = p[1].trim(); d.observacion = [p[2].trim(), p[3].trim()].filter(Boolean).join(' '); }
+  const a = limpio.match(RE_ACTA) || limpio.match(RE_ACTA_SUELTA);
+  if (a) d.acta = 'AS' + a[1];
+  const ar = limpio.match(/Art[ií]culos?:\s*(\d+)/i); if (ar) d.articulos = ar[1];
+  const b = limpio.match(/Bultos?:\s*(\d+)/i); if (b) d.bultos = b[1];
+  return d;
+}
+
+// Agrupa mensajes en reportes. Una foto sin texto se une al reporte abierto del mismo remitente (dentro de la ventana).
+// Un texto que llega después de fotos sueltas se une a esas fotos. Una vez unido, el reporte queda cerrado.
+function agrupar(mensajes, ventanaMin) {
+  const reportes = [];
+  const abiertos = new Map(); // remitente -> { rep, dt, cerrado }
+  const ventana = ventanaMin * 60 * 1000;
+  const nuevo = (dt, remitente, texto) => {
+    const rep = { id: 0, dt, remitente, texto, fotos: [], videos: [] };
+    reportes.push(rep);
+    return rep;
+  };
+  for (const msg of mensajes) {
+    const [archivo, pie] = separarAdjunto(msg.texto);
+    const rem = msg.remitente;
+    const dt = msg.dt;
+    const ab = abiertos.get(rem);
+    const enVentana = !!ab && dt - ab.dt <= ventana;
+
+    if (archivo === null) {
+      if (RE_RUIDO.test(pie)) continue;
+      const texto = pie.replace(RE_EDITADO, '').trim();
+      if ((RE_ACTA.test(texto) || RE_ACTA_SUELTA.test(texto)) && enVentana) { ab.rep.texto += '\n' + texto; continue; }
+      if (enVentana && !ab.cerrado && ab.rep.texto === '' && ab.rep.fotos.length > 0) {
+        ab.rep.texto = texto; ab.cerrado = true; continue;
+      }
+      abiertos.set(rem, { rep: nuevo(dt, rem, texto), dt, cerrado: false });
+      continue;
+    }
+
+    let rep;
+    if (!pie && enVentana && !ab.cerrado) {
+      rep = ab.rep;
+    } else {
+      rep = nuevo(dt, rem, pie.replace(RE_EDITADO, '').trim());
+    }
+    abiertos.set(rem, { rep, dt, cerrado: false });
+    const ext = archivo.slice(archivo.lastIndexOf('.')).toLowerCase();
+    if (['.jpg', '.jpeg', '.png', '.webp', '.heic', '.gif'].includes(ext)) rep.fotos.push(archivo);
+    else rep.videos.push(archivo);
+  }
+  return expandirActas(reportes);
+}
+
+function actas(texto) {
+  const encontradas = [];
+  for (const m of texto.matchAll(new RegExp(RE_ACTA.source, 'gi'))) encontradas.push([m.index, 'AS' + m[1]]);
+  for (const m of texto.matchAll(new RegExp(RE_ACTA_SUELTA.source, 'gi'))) encontradas.push([m.index, 'AS' + m[1]]);
+  return [...new Set(encontradas.sort((x, y) => x[0] - y[0]).map((x) => x[1]))];
+}
+
+// Un reporte con varias actas se separa: una fila por acta, con las mismas fotos.
+function expandirActas(reportes) {
+  const salida = [];
+  for (const rep of reportes) {
+    const lista = actas(rep.texto);
+    if (lista.length < 2) { salida.push(rep); continue; }
+    for (const acta of lista) salida.push(Object.assign({}, rep, { acta }));
+  }
+  return salida;
+}
+
+// Turno según la hora. Lun-jue: mañana 07-13, tarde 13-19, noche 19-07. Vie-dom: SADOFE diurno 07-19, nocturno 19-07.
+function turnoPorHora(dt, subnivel) {
+  if (subnivel === 'Patrulla 4 AM') return 'Patrulla 4 AM';
+  const h = dt.getHours() + dt.getMinutes() / 60;
+  const dia = dt.getDay();
+  const inicio = h < 7 ? (dia + 6) % 7 : dia;
+  const finde = (d) => d === 5 || d === 6 || d === 0;
+  if (h >= 19 || h < 7) return finde(inicio) ? 'Turno nocturno SADOFE' : 'Turno noche';
+  if (finde(dia)) return 'Turno diurno SADOFE';
+  return h < 13 ? 'Turno mañana' : 'Turno tarde';
+}
+
+function subRelevamiento(texto) {
+  for (const [re, sub] of REGLAS_SUB) if (re.test(texto)) return sub;
+  return '';
+}
+
+function zonaDeTexto(texto, operativo) {
+  const t = sinAcentos(texto);
+  for (const z of ZONAS_POR_OPERATIVO[operativo] || []) {
+    if (z === 'Otros') continue;
+    const claves = ALIAS_ZONA[z] || [sinAcentos(z.replace(/ Estadio$/, ''))];
+    if (claves.some((c) => t.includes(c))) return z;
+  }
+  return '';
+}
+
+// Altura: "al 4200" → 4200. Si la altura termina en 00 se carga una más (3200 → 3201): en el callejero hay numeraciones que no existen.
+function alturaSISEP(direccion) {
+  const m = direccion.match(/^(.*?)\s+(?:al\s+)?(\d+)\s*$/i);
+  if (!m) return { dir: direccion, cambio: false };
+  let altura = Number(m[2]);
+  if (altura % 100 === 0 && altura > 0) altura += 1;
+  const dir = `${m[1]} ${altura}`;
+  return { dir, cambio: dir !== direccion };
+}
+
+function aplicarReglasCalle(zona, dir, tipo) {
+  // Correcciones compartidas con Urbetrack (compartido/calles.js).
+  // Sin dirección: dirección por defecto de la zona (compartido/calles.js), solo en relevamientos.
+  if (!dir && tipo === 'No secuestro') {
+    const mapa = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
+    const k = Object.keys(mapa).find((z) => z.toLowerCase() === String(zona).toLowerCase());
+    if (k) return { dir: mapa[k], nota: 'sin dirección → ' + mapa[k] + ' (compartido)' };
+  }
+  for (const c of ((root.CALLES_COMPARTIDAS || {}).correcciones || [])) {
+    if (c.zona !== '*' && c.zona.toLowerCase() !== String(zona).toLowerCase()) continue;
+    if (dir && c.re.test(dir)) {
+      const conAv = c.zonasConAv && c.zonasConAv.test(zona);
+      const nuevo = c.fn ? c.fn(dir.match(c.re)) : (conAv && c.toAv ? c.toAv : c.to);
+      if (nuevo && nuevo !== dir) return { dir: nuevo, nota: c.nota };
+    }
+  }
+  for (const r of REGLAS_CALLE) {
+    if (r.zona !== zona || r.activa === false) continue;
+    if (r.vacia) {
+      if (dir || tipo !== 'No secuestro') continue;
+      return { dir: r.por, nota: r.nota };
+    }
+    const m = dir && dir.match(r.re);
+    if (!m) continue;
+    const nuevaDir = typeof r.por === 'function' ? r.por(m) : r.por;
+    if (!nuevaDir) continue;
+    return { dir: nuevaDir, nota: r.nota };
+  }
+  return null;
+}
+
+// Arma la fila a partir de un reporte. cfg: { operativo, subnivel, zona, reglas, alturaAjuste }
+function prepararFila(rep, cfg) {
+  const tieneFotos = rep.fotos.length > 0;
+  const d = clasificar(rep.texto, tieneFotos);
+  if (rep.acta) d.acta = rep.acta;
+  const notas = [];
+  // Lo encontrado escrito al lado de la altura ("Ramos Mejía 1398 mantero") no es parte de la dirección.
+  const pegado = d.direccion && d.direccion.match(/^(.*?\d+)\s*[,;.:]?\s+(?:(?:\d+|un|una|dos|tres)\s+)?((?:manteros?|parrillas?|puestos?|vendedor(?:es)?|food ?trucks?|artesan[oa]s?|comida artesanal|carros? cartoneros?|comercios?)\b.*)$/i);
+  if (pegado) { d.direccion = pegado[1].trim(); notas.push(`se quitó de la dirección: "${pegado[2]}"`); }
+  let observacion = d.observacion;
+  if (!rep.texto && tieneFotos) observacion = 'Explicativa (foto sin texto)';
+  if (!d.tipo && tieneFotos && d.direccion) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
+  const soloDireccion = tieneFotos && !!d.direccion && norm(rep.texto) === norm(d.direccion);
+  if (soloDireccion && (!d.tipo || d.tipo === 'No secuestro')) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
+
+  const op = cfg.operativo;
+  const esEvento = op === 'Evento masivo' || op === 'Partido de fútbol';
+  const subnivel = esEvento ? '' : (cfg.subnivel || '');
+  let zona = '';
+  if (esEvento) zona = cfg.zona || zonaDeTexto(rep.texto, op);
+  else if (subnivel === 'Polígono') zona = cfg.zona || '';
+  if (esEvento) d.clasif = d.tipo === 'No secuestro' ? 'Evento' : '';
+
+  let dir = d.direccion;
+  let reglaCambio = false; // una regla fijó la altura (ej. tope 1700): no se le suma uno
+  if (cfg.reglas && zona) {
+    const r = aplicarReglasCalle(zona, dir, d.tipo);
+    if (r) {
+      notas.push(`regla de calle: "${dir || '(vacío)'}" → "${r.dir}" (${r.nota})`);
+      // Solo cuenta si la regla cambió la altura (no un nombre).
+      if (dir && (/(\d+)[a-z]?$/i.exec(dir) || [])[1] !== (/(\d+)[a-z]?$/i.exec(r.dir) || [])[1]) reglaCambio = true;
+      dir = r.dir;
+    }
+  }
+  const dirOriginal = dir;
+  let direccion = dir;
+  const esTope = ((root.CALLES_COMPARTIDAS || {}).topes || []).some((re) => re.test(dir || ''));
+  if (cfg.alturaAjuste && dir && !reglaCambio && !esTope) {
+    const a = alturaSISEP(dir);
+    if (a.cambio) { direccion = a.dir; notas.push(`altura 00: "${dir}" → "${a.dir}" (si no existe, usar la original)`); }
+  }
+
+  const incluir = !!direccion && tieneFotos;
+  if (!tieneFotos && (direccion || d.tipo)) observacion = observacion || 'Sin foto (obligatoria): no se carga';
+  const subclasif = soloDireccion && d.tipo === 'No secuestro'
+    ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')
+    : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : /sin incidencias?/i.test(rep.texto) ? 'Relevamiento sin incidencia' : '')
+    : d.clasif === 'Relevamiento' ? subRelevamiento(rep.texto) : '';
+
+  return {
+    id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
+    turno: turnoPorHora(rep.dt, subnivel), zona, tipo: d.tipo, clasif: d.clasif, subclasif,
+    acta: d.acta, articulos: d.articulos, bultos: d.bultos, fotos: rep.fotos, videos: rep.videos,
+    remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '',
+  };
+}
+
+// Errores que impiden cargar la fila. nombresFotos: Set de nombres en minúsculas (opcional).
+function validar(f, nombresFotos) {
+  const e = [];
+  const lista = ZONAS_POR_OPERATIVO[f.operativo];
+  if (!lista) e.push('Operativo inválido');
+  if (f.operativo === 'Venta ilegal' && f.subnivel === 'Polígono' && !POLIGONOS.includes(f.zona)) {
+    e.push(f.zona ? `Zona inválida: "${f.zona}"` : 'Falta la zona (Polígono)');
+  }
+  if (lista && f.operativo !== 'Venta ilegal') {
+    if (!f.zona) e.push('Falta el lugar del evento');
+    else if (f.zona === 'Otros') e.push('"Otros" necesita texto libre: cargar a mano');
+    else if (!lista.includes(f.zona)) e.push(`Lugar inválido: "${f.zona}"`);
+  }
+  if (!TIPOS.includes(f.tipo)) e.push('Tipo de procedimiento inválido');
+  if (f.tipo === 'Secuestro') {
+    if (!f.acta) e.push('Falta el acta de secuestro');
+    else if (!/^AS\d+$/.test(f.acta)) e.push(`Acta con formato inválido: "${f.acta}"`);
+  }
+  if (f.tipo === 'No secuestro') {
+    if (!f.clasif) e.push('Falta la clasificación');
+    if (f.clasif === 'Relevamiento' && !SUB_RELEVAMIENTO.includes(f.subclasif)) e.push('Falta la subclasificación');
+    if (f.clasif === 'Evento' && !SUB_EVENTO.includes(f.subclasif)) e.push('Falta la subclasificación del evento');
+  }
+  if (!f.direccion) e.push('Falta la dirección');
+  else if (!/\d/.test(f.direccion) && !/ y /i.test(f.direccion)) e.push('Dirección sin altura: revisar');
+  if (f.fotos.length > MAX_FOTOS) e.push(`Más de ${MAX_FOTOS} fotos (${f.fotos.length})`);
+  if (nombresFotos) {
+    const faltan = f.fotos.filter((n) => !nombresFotos.has(n.toLowerCase()));
+    if (faltan.length) e.push(`Fotos no encontradas en la carpeta: ${faltan.join(', ')}`);
+  }
+  return e;
+}
+
+function estadoDe(f) {
+  if (!f.incluir) return 'no se carga';
+  return f.errores.length ? 'revisar' : 'lista';
+}
+
+// Revisa la fila en su conjunto (errores y estado). Se usa al convertir y al editar en la interfaz.
+function completar(f, nombresFotos) {
+  f.errores = validar(f, nombresFotos);
+  f.estado = estadoDe(f);
+  return f;
+}
+
+// cfg: { operativo, subnivel, zona, ventanaMin, dmy, reglas, alturaAjuste }
+// nombresFotos: Set en minúsculas (opcional)
+function convertir(texto, cfg, nombresFotos) {
+  const c = Object.assign({ operativo: 'Venta ilegal', subnivel: 'Polígono', zona: '', ventanaMin: 5, dmy: true,
+    reglas: true, alturaAjuste: true }, cfg || {});
+  const reportes = agrupar(leerMensajes(texto, c.dmy), c.ventanaMin);
+  const filas = reportes.map((rep, i) => {
+    const f = prepararFila(rep, c);
+    f.id = i + 1;
+    return f;
+  });
+  const vistas = new Set();
+  for (const f of filas) {
+    completar(f, nombresFotos);
+    if (f.tipo === 'Secuestro' && f.acta && f.incluir) {
+      if (vistas.has(f.acta)) { f.incluir = false; f.errores.push('Acta repetida en el chat'); }
+      else vistas.add(f.acta);
+    }
+    f.estado = estadoDe(f);
+  }
+  const resumen = {
+    total: filas.length,
+    lista: filas.filter((f) => f.estado === 'lista').length,
+    revisar: filas.filter((f) => f.estado === 'revisar').length,
+    noSeCarga: filas.filter((f) => f.estado === 'no se carga').length,
+    alturasAjustadas: filas.filter((f) => f.notas.some((n) => n.startsWith('altura 00'))).length,
+  };
+  return { filas, resumen };
+}
+
+const pad2 = pad;
+function fechaLocalISO(dt) {
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:00`;
+}
+
+// JSON que lee el script de Tampermonkey (schema vna-filas-v2). Solo filas incluir=true.
+function filasAJson(filas, chat) {
+  return {
+    schema: 'vna-filas-v2',
+    generado: new Date().toISOString(),
+    chat: chat || '',
+    filas: filas.map((f) => ({
+      id: f.id, incluir: !!f.incluir, fecha: fechaLocalISO(f.fecha), direccion: f.direccion,
+      observacion: f.observacion, operativo: f.operativo, subnivel: f.subnivel, turno: f.turno || '',
+      zona: f.zona, tipo: f.tipo, clasif: f.clasif, subclasif: f.subclasif || '', acta: f.acta,
+      articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
+      remitente: f.remitente, texto: f.texto,
+    })),
+  };
+}
+
+const API = { POLIGONOS, EVENTO, PARTIDO, ZONAS_POR_OPERATIVO, TIPOS, SUB_RELEVAMIENTO, SUB_EVENTO, REGLAS_CALLE,
+  convertir, validar, completar, filasAJson, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+else root.VNA = API;
+})(typeof window !== 'undefined' ? window : globalThis);
