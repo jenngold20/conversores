@@ -808,12 +808,18 @@
     }
 
     // Reglas de dirección por zona
+    let reglaCambio = false; // una regla fijó la altura (ej. tope 1700): no se le suma uno
     for (const r of reglas) {
       const m = r.re.exec(direccion);
       if (!m) continue;
       const antes = direccion;
       direccion = r.to !== undefined ? r.to : direccion.replace(m[0], r.fn(m));
-      if (direccion !== antes) cambios.push({ tipo: 'dirección', de: antes, a: direccion });
+      if (direccion !== antes) {
+        // Solo cuenta si la regla cambió la altura (no un nombre): "Mitre 2700" → "Bartolomé Mitre 2700" sigue sumando uno.
+        const numAntes = (/(\d+)[a-z]?$/i.exec(antes) || [])[1], numDespues = (/(\d+)[a-z]?$/i.exec(direccion) || [])[1];
+        if (numAntes !== numDespues) reglaCambio = true;
+        cambios.push({ tipo: 'dirección', de: antes, a: direccion });
+      }
     }
 
     // Si la dirección repite el tipo o la zona ("Relevamiento Florida 716"), se quita
@@ -840,6 +846,15 @@
       const antes = direccion;
       direccion = alturaMax[1] + ' 2000';
       cambios.push({ tipo: 'altura mayor a 2000 (11 de Septiembre)', de: antes, a: direccion });
+      reglaCambio = true;
+    }
+    // Altura que termina en 00: se suma una (3200 → 3201), igual que en SISEP. Las alturas fijadas por una regla no cambian.
+    const alturaCero = /^(.*?\s)(\d{1,5})$/.exec(direccion);
+    const esTope = ((root.CALLES_COMPARTIDAS || {}).topes || []).some((re) => re.test(direccion));
+    if (alturaCero && !reglaCambio && !esTope && Number(alturaCero[2]) > 0 && Number(alturaCero[2]) % 100 === 0) {
+      const antes = direccion;
+      direccion = alturaCero[1] + (Number(alturaCero[2]) + 1);
+      cambios.push({ tipo: 'altura 00 → una más', de: antes, a: direccion });
     }
     const avisos = nd.avisos;
 

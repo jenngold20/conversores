@@ -550,7 +550,7 @@ function clasificar(texto, conFotos) {
       resto = primera.replace(/^relevamiento\b/i, '').trim();
     }
     if (resto !== null) {
-      if (resto) d.direccion = quitarZonaInicial(resto);
+      if (resto && !RE_SIN_INC.test(resto)) d.direccion = quitarZonaInicial(resto);
       else {
         // Dirección en la línea siguiente: la primera con letras y números que no sea acta, comentario ni nombre de zona.
         const conNumero = lineas.slice(1).find((l) => /[a-záéíóúñ]/i.test(l) && /\d/.test(l) && !esActa(l)
@@ -749,13 +749,20 @@ function prepararFila(rep, cfg) {
   if (esEvento) d.clasif = d.tipo === 'No secuestro' ? 'Evento' : '';
 
   let dir = d.direccion;
+  let reglaCambio = false; // una regla fijó la altura (ej. tope 1700): no se le suma uno
   if (cfg.reglas && zona) {
     const r = aplicarReglasCalle(zona, dir, d.tipo);
-    if (r) { notas.push(`regla de calle: "${dir || '(vacío)'}" → "${r.dir}" (${r.nota})`); dir = r.dir; }
+    if (r) {
+      notas.push(`regla de calle: "${dir || '(vacío)'}" → "${r.dir}" (${r.nota})`);
+      // Solo cuenta si la regla cambió la altura (no un nombre).
+      if (dir && (/(\d+)[a-z]?$/i.exec(dir) || [])[1] !== (/(\d+)[a-z]?$/i.exec(r.dir) || [])[1]) reglaCambio = true;
+      dir = r.dir;
+    }
   }
   const dirOriginal = dir;
   let direccion = dir;
-  if (cfg.alturaAjuste && dir) {
+  const esTope = ((root.CALLES_COMPARTIDAS || {}).topes || []).some((re) => re.test(dir || ''));
+  if (cfg.alturaAjuste && dir && !reglaCambio && !esTope) {
     const a = alturaSISEP(dir);
     if (a.cambio) { direccion = a.dir; notas.push(`altura 00: "${dir}" → "${a.dir}" (si no existe, usar la original)`); }
   }

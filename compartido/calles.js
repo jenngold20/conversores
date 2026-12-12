@@ -17,6 +17,13 @@
     'Parque Patricios': 'Monteagudo y Patagones',
     'Parque Saavedra': 'García del Río y Conde',
     'Parque Mugica': 'Alberto Gerchunoff 6000',
+    'Parque Mujica': 'Alberto Gerchunoff 6000', // mismo parque, nombre de la lista de SISEP
+    // Supuestos a revisar (no vienen de un dato confirmado):
+    'Boulevard Cerviño': 'Av. Sarmiento 2601',
+    'Plaza Serrano': 'Honduras y Costa Rica',
+    'Obelisco': 'Av. Corrientes y 9 de Julio',
+    'Teatros': 'Corrientes y Callao',
+    'Plaza Arenales': 'Arenales y Ayacucho',
     'Parque Rivadavia': 'Av. Rivadavia 4900',
     'Parque Los Andes': 'Guzmán y Jorge Newbery',
     'Pellegrini': 'Pellegrini y Av. Corrientes',
@@ -31,6 +38,8 @@
 
   const CALLES_COMPARTIDAS = {
     sinDireccion: SIN_DIRECCION,
+    // Alturas tope que terminan en 00 y existen tal cual en el callejero: no se les suma una.
+    topes: [/^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.
     correcciones: [
