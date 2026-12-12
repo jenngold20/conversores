@@ -4,43 +4,163 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Conversor unificado · SISEP y Urbetrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 24px; color: #1f2937; background: #f8fafc; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .sub { color: #64748b; font-size: 14px; margin-bottom: 18px; }
-  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  :root {
+    --bg: #f6f3fb; --surface: #ffffff; --line: #ebe5f4; --ink: #27223a; --ink-2: #4a4462; --muted: #7a7393;
+    --lilac: #8b72de; --lilac-deep: #6f56c4; --lilac-soft: #f1ecfe;
+    --mint: #2f7d6d; --mint-soft: #e6f5ef;
+    --peach: #b4582d; --peach-soft: #fdeee4;
+    --sky: #2f6d93; --sky-soft: #e5f2fb;
+    --rose: #9d2e5a; --rose-soft: #fde7ef;
+    --shadow: 0 1px 2px rgba(39, 34, 58, .04), 0 14px 34px -18px rgba(59, 42, 128, .22);
+    --f-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-display: 'Fraunces', Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font: 15px/1.55 var(--f-ui); color: var(--ink);
+    background: radial-gradient(1200px 500px at 10% -10%, #efe7ff 0%, transparent 60%),
+                radial-gradient(900px 400px at 100% 0%, #e3f6ee 0%, transparent 55%), var(--bg);
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 36px 24px 56px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lilac); }
+  h1 { margin: 0 0 6px; font: 600 34px/1.15 var(--f-display); font-variation-settings: 'SOFT' 100; }
+  .sub { margin: 0; color: var(--ink-2); max-width: 560px; }
+  .privacidad {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+    background: var(--mint-soft); color: var(--mint); font-size: 13px; font-weight: 600;
+  }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px;
+    box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .paso { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+  .num {
+    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: var(--lilac-soft); color: var(--lilac-deep); font: 600 15px var(--f-display);
+  }
+  .paso h2 { margin: 0; font: 600 18px/1.2 var(--f-display); }
+  .paso small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; font-family: var(--f-ui); }
+
   .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
-  label { font-size: 13px; color: #475569; display: flex; flex-direction: column; gap: 4px; }
-  label.check { flex-direction: row; align-items: center; gap: 6px; }
-  select, input[type=text], input[type=date] { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
-  button { padding: 8px 14px; border: 0; border-radius: 6px; background: #4f46e5; color: #fff; font-size: 14px; cursor: pointer; }
-  button:disabled { background: #cbd5e1; cursor: default; }
-  button.sec { background: #e2e8f0; color: #1f2937; }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; background: #fff; }
-  th, td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; vertical-align: top; }
-  th { background: #f1f5f9; font-weight: 600; }
-  .pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; }
-  .lista { background: #dcfce7; } .revisar { background: #fef9c3; } .nocarga { background: #e2e8f0; }
-  .err { color: #b91c1c; font-size: 12px; }
-  .nota { color: #64748b; font-size: 12px; }
-  .resumen { font-size: 14px; margin-top: 8px; }
+  label { font-size: 13px; font-weight: 600; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
+  label.check {
+    flex-direction: row; align-items: center; gap: 10px; min-width: 0; font-weight: 500; color: var(--ink);
+    background: var(--lilac-soft); border-radius: 14px; padding: 10px 14px; cursor: pointer;
+  }
+  label.check input { accent-color: var(--lilac); width: 16px; height: 16px; }
+
+  select, input[type=text], input[type=date] {
+    font: 500 14px var(--f-ui); color: var(--ink); background: #fff;
+    padding: 9px 12px; border: 1px solid #d9d1ea; border-radius: 12px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  select:focus, input:focus { border-color: var(--lilac); box-shadow: 0 0 0 4px rgba(139, 114, 222, .18); }
+
+  /* Carpeta: zona de soltar con borde punteado */
+  .drop {
+    flex: 1; min-width: 280px; display: flex; align-items: center; gap: 14px; padding: 18px 20px;
+    border: 2px dashed #cfc3ee; border-radius: 18px; background: linear-gradient(180deg, #fbf9ff, #f5f1ff);
+  }
+  .drop .ico {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none;
+    background: #fff; color: var(--lilac); box-shadow: var(--shadow);
+  }
+  .drop input[type=file] { font: 500 13px var(--f-ui); color: var(--ink-2); }
+  .drop input[type=file]::file-selector-button {
+    font: 600 13px var(--f-ui); border: 0; border-radius: 999px; padding: 8px 14px; margin-right: 10px;
+    background: var(--lilac); color: #fff; cursor: pointer;
+  }
+  .drop input[type=file]::file-selector-button:hover { background: var(--lilac-deep); }
+  #chatInfo { font-size: 13px; color: var(--ink-2); }
+  #chatInfo:empty { display: none; }
+
+  .chip-ok { background: var(--mint-soft); color: var(--mint); }
+
+  /* Resumen */
+  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 0; }
+  .chip { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .c-lila { background: var(--lilac-soft); color: var(--lilac-deep); }
+  .c-menta { background: var(--mint-soft); color: var(--mint); }
+  .c-durazno { background: var(--peach-soft); color: var(--peach); }
+  .c-cielo { background: var(--sky-soft); color: var(--sky); }
+  #avisos { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+  #avisos:empty { display: none; }
+  #avisos.alerta { color: var(--rose); background: var(--rose-soft); border-radius: 12px; padding: 10px 14px; }
+
+  .barra { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+  .barra .grow { flex: 1; }
+  button {
+    font: 600 14px var(--f-ui); padding: 11px 18px; border: 0; border-radius: 999px; cursor: pointer;
+    background: linear-gradient(135deg, var(--lilac), #a18ce8); color: #fff; box-shadow: 0 8px 18px -10px rgba(111, 86, 196, .7);
+    transition: transform .12s, filter .12s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
+  button:disabled { background: #e3dcef; color: #9d95b3; box-shadow: none; cursor: default; }
+  button.sec { background: #fff; color: var(--lilac-deep); border: 1px solid #d9d1ea; box-shadow: none; }
+  button.sec:hover:not(:disabled) { background: var(--lilac-soft); }
+  button.menta { background: linear-gradient(135deg, #3f9a86, #6cc2ad); box-shadow: 0 8px 18px -10px rgba(47, 125, 109, .7); }
+  .fechas label { min-width: 150px; }
+
+  /* Tabla */
+  .tabla-wrap { overflow: auto; max-height: 68vh; border-radius: 14px; border: 1px solid var(--line); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; background: #fff; }
+  thead th {
+    position: sticky; top: 0; z-index: 1; background: #faf8ff; color: var(--ink-2); font-weight: 700; font-size: 12px;
+    text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line);
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid #f1edf8; vertical-align: top; }
+  tbody tr:hover td { background: #fbf9ff; }
+  tbody tr:nth-child(even) td { background: #fdfcff; }
+  tbody tr:hover td { background: #f7f3ff; }
+  td input[type=text] { width: 100%; min-width: 150px; padding: 7px 10px; border-radius: 10px; font-size: 13px; }
+  td select { padding: 7px 8px; border-radius: 10px; font-size: 13px; max-width: 220px; }
+  td input[type=checkbox] { accent-color: var(--lilac); width: 17px; height: 17px; }
+
+  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .lista { background: var(--mint-soft); color: var(--mint); }
+  .revisar { background: var(--peach-soft); color: var(--peach); }
+  .nocarga { background: #efeaf7; color: var(--muted); }
+  .err { color: var(--rose); font-size: 12px; background: var(--rose-soft); border-radius: 8px; padding: 3px 8px; margin: 2px 0; display: inline-block; }
+  .nota { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  td:last-child { min-width: 260px; max-width: 360px; font-size: 12px; }
+  .vacio { text-align: center; padding: 42px 16px; color: var(--muted); }
+  .vacio b { display: block; font: 600 18px var(--f-display); color: var(--ink-2); margin-bottom: 4px; }
   .oculta { display: none; }
+
+  .pie { text-align: center; color: var(--muted); font-size: 13px; margin-top: 26px; }
+  @media (max-width: 640px) { h1 { font-size: 28px; } main { padding: 22px 14px 40px; } .card { padding: 18px; } }
 </style>
 </head>
 <body>
-<h1>Conversor unificado</h1>
-<div class="sub">Elegí la carpeta del chat una sola vez. Lo que corrijas en la tabla sale en las dos descargas. Los datos no salen de tu navegador.</div>
-
-<div class="card">
-  <div class="row">
-    <label>Carpeta del chat (con el .txt y las fotos)
-      <input type="file" id="carpeta" webkitdirectory multiple>
-    </label>
-    <span id="chatInfo" class="nota"></span>
+<main>
+<header>
+  <div>
+    <p class="eyebrow">Herramienta de carga</p>
+    <h1>Conversor unificado</h1>
+    <p class="sub">Elegí la carpeta del chat una sola vez. Lo que corrijas en la tabla sale en las dos descargas.</p>
   </div>
-</div>
+  <span class="privacidad">🔒 Todo se procesa en tu navegador</span>
+</header>
 
-<div class="card">
+<section class="card">
+  <div class="paso"><span class="num">1</span><h2>Carpeta del chat<small>El .txt del chat y las fotos, todo en la misma carpeta</small></h2></div>
+  <div class="row">
+    <div class="drop">
+      <span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <input type="file" id="carpeta" webkitdirectory multiple>
+    </div>
+  </div>
+  <div id="chatInfo" class="nota" style="margin-top:10px"></div>
+</section>
+
+<section class="card">
+  <div class="paso"><span class="num">2</span><h2>Perfil del operativo<small>Se aplica a todas las filas del chat</small></h2></div>
   <div class="row">
     <label>Operativo
       <select id="operativo">
@@ -53,33 +173,43 @@
     <label id="lblZona">Zona para todo el chat
       <select id="zona"></select>
     </label>
+  </div>
+  <div class="row" style="margin-top:14px">
     <label class="check"><input type="checkbox" id="reglas" checked> Reglas de calles por zona</label>
     <label class="check"><input type="checkbox" id="altura" checked> Altura en 00 → una más</label>
     <label class="check"><input type="checkbox" id="usig" checked> Verificar calles en USIG</label>
   </div>
-</div>
+</section>
 
-<div class="card">
-  <div class="row">
-    <label>Desde <input type="date" id="desde"></label>
-    <label>Hasta <input type="date" id="hasta"></label>
+<section class="card">
+  <div class="paso"><span class="num">3</span><h2>Revisar y descargar<small>Corregí en la tabla lo que haga falta antes de descargar</small></h2></div>
+  <div class="barra">
+    <div class="chips" id="resumen" style="flex:1"></div>
+  </div>
+  <div id="avisos"></div>
+  <div class="barra" style="margin-top:16px">
+    <label class="fechas">Desde <input type="date" id="desde"></label>
+    <label class="fechas">Hasta <input type="date" id="hasta"></label>
     <button class="sec" id="limpiarFechas">Quitar filtro</button>
-    <span style="flex:1"></span>
-    <button id="descargarSisep" disabled>Descargar para SISEP (JSON)</button>
+    <span class="grow"></span>
+    <button class="menta" id="descargarSisep" disabled>Descargar para SISEP (JSON)</button>
     <button id="descargarUrbe" disabled>Descargar para Urbetrack (Excel)</button>
   </div>
-  <div class="resumen" id="resumen"></div>
-  <div class="nota" id="avisos"></div>
-</div>
+</section>
 
-<div class="card" style="overflow-x:auto">
-  <table>
-    <thead>
-      <tr><th>#</th><th>Estado</th><th>Cargar</th><th>Fecha y hora</th><th>Dirección</th><th>Tipo</th><th>Qué encontré</th><th>Zona</th><th>Acta</th><th>Fotos</th><th>Notas / errores</th></tr>
-    </thead>
-    <tbody id="cuerpo"><tr><td colspan="11" class="nota">Elegí la carpeta del chat para empezar.</td></tr></tbody>
-  </table>
-</div>
+<section class="card" style="padding:0; overflow:hidden">
+  <div class="tabla-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>Estado</th><th>Cargar</th><th>Fecha y hora</th><th>Dirección</th><th>Tipo</th><th>Qué encontré</th><th>Zona</th><th>Acta</th><th>Fotos</th><th>Notas / errores</th></tr>
+      </thead>
+      <tbody id="cuerpo"><tr><td colspan="11" class="vacio"><b>Todavía no hay chat cargado</b>Elegí la carpeta en el paso 1 y las filas aparecen acá.</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<p class="pie">Las reglas de calles viven en <code>compartido/calles.js</code>: una corrección vale para todas las herramientas.</p>
+</main>
 
 <script src="../compartido/calles.js"></script>
 <script src="../sisep/vna-logica.js"></script>
@@ -184,8 +314,13 @@
   function actualizarResumen() {
     const incl = filas.filter((f) => f.incluir);
     const { salida, fallos } = filasUrbetrack();
-    $('resumen').textContent = `Reportes: ${filas.length} · Para cargar: ${incl.length} · SISEP (JSON): ${filasSisep().length} · Urbetrack (Excel): ${salida.length} filas`;
+    $('resumen').innerHTML =
+      `<span class="chip c-lila">Reportes ${filas.length}</span>` +
+      `<span class="chip c-menta">Para cargar ${incl.length}</span>` +
+      `<span class="chip c-durazno">SISEP ${filasSisep().length}</span>` +
+      `<span class="chip c-cielo">Urbetrack ${salida.length} filas</span>`;
     $('avisos').innerHTML = fallos.length ? 'No pasan a Urbetrack: ' + fallos.map(esc).join(' · ') : '';
+    $('avisos').classList.toggle('alerta', fallos.length > 0);
     $('descargarSisep').disabled = !filas.length || corriendoUsig;
     $('descargarUrbe').disabled = !filas.length || corriendoUsig;
   }
@@ -250,7 +385,7 @@
       corriendoUsig = false;
       filas.forEach((f) => recalcular(f));
       renderTabla();
-      if (error) $('avisos').textContent = error;
+      if (error) { $('avisos').textContent = error; $('avisos').classList.add('alerta'); }
     }
   }
 
