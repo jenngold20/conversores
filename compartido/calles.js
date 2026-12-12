@@ -65,6 +65,9 @@
       // River: Libertador normalización
       { zona: 'River', re: /^(av\.?\s*)?libertador\s+(\d{1,5}[a-z]?)$/i,
         fn: (m) => 'Libertador ' + m[2], nota: 'Libertador normalizado' },
+      // Parque 3 de Febrero: Iraola y Pedro Montt se cargan como Av. Iraola y Av. Infanta Isabel.
+      { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*)?iraola\s+y\s+(av\.?\s*)?(pres\.?\s*)?(pedro\s+)?montt$/i,
+        to: 'Av. Iraola y Av. Infanta Isabel', nota: 'Iraola y Pedro Montt → Av. Iraola y Av. Infanta Isabel' },
       ...INTERIOR,
     ],
   };
