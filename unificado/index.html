@@ -360,6 +360,8 @@
       const m = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(dir);
       if (!m) continue;
       const nombre = m[1].replace(/^Av\.\s+/, '');
+      // Calles que el operador confirmó en el callejero (Urbetrack): no se consultan en USIG dentro de su rango.
+      if (UB.esVerificada(nombre, m[2])) { for (const f of filas) if (f.direccion === dir) f.usig = 'ok'; continue; }
       const aprender = UB.normalizarNombre(nombre, '').aviso;
       // USIG a veces necesita "Av." (Avellaneda, Corrientes...): se prueba con y sin el prefijo.
       const candidatos = [...new Set([m[1].replace(/^Av\.\s+/, 'Av '), 'Av ' + nombre, nombre])];
