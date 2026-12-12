@@ -860,7 +860,7 @@ function filasAJson(filas, chat) {
 }
 
 const API = { POLIGONOS, EVENTO, PARTIDO, ZONAS_POR_OPERATIVO, TIPOS, SUB_RELEVAMIENTO, SUB_EVENTO, REGLAS_CALLE,
-  convertir, validar, completar, filasAJson, alturaSISEP, aplicarReglasCalle };
+  convertir, validar, completar, filasAJson, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.VNA = API;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -988,9 +988,10 @@ else root.VNA = API;
     chatNombre = f.name.replace(/\.txt$/i, '');
     chatTexto = await f.text();
     // Venta ilegal en polígono: la zona sale del título del chat (ej. "WhatsApp Chat - Once.txt" → Once).
+    if (zonaDeTitulo) $('zona').value = ''; // la zona del chat anterior no pasa al nuevo
     zonaDeTitulo = false;
     if ($('operativo').value === 'Venta ilegal' && $('subnivel').value === 'Polígono') {
-      const zonaTitulo = zonaDeTexto(chatNombre, 'Venta ilegal');
+      const zonaTitulo = VNA.zonaDeTexto(chatNombre, 'Venta ilegal');
       if (zonaTitulo) { $('zona').value = zonaTitulo; zonaDeTitulo = true; }
     }
     llenarZonas();
