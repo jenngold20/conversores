@@ -119,7 +119,11 @@ function separarAdjunto(texto) {
 
 // Nombre de polígono (ej. "Parque 3 de Febrero"): no es una dirección. Se reconoce por palabras, sin tildes.
 const ZONAS_MAS_LARGAS = [...POLIGONOS].sort((a, b) => b.length - a.length);
-const esZona = (l) => POLIGONOS.some((z) => sinAcentos(z) === sinAcentos(l.trim()));
+// Nombre de polígono, también sin la palabra inicial ("3 de febrero" por "Parque 3 de Febrero").
+const esZona = (l) => {
+  const k = sinAcentos(l.trim());
+  return POLIGONOS.some((z) => sinAcentos(z) === k || (k.length >= 8 && sinAcentos(z).endsWith(' ' + k)));
+};
 function quitarZonaInicial(t) {
   const w = t.trim().split(/\s+/);
   for (const z of ZONAS_MAS_LARGAS) {
@@ -204,6 +208,7 @@ function clasificar(texto, conFotos) {
   if (!d.direccion) {
     for (const linea of lineas) {
       if (esActa(linea)) continue;
+      if (esZona(linea) || linea.split(/\s+/).length > 6) continue; // el nombre de la zona o una frase larga no son dirección
       const x = direccionDeTexto(linea);
       if (x) { d.direccion = x; break; }
     }
@@ -211,7 +216,7 @@ function clasificar(texto, conFotos) {
   if (!d.direccion) {
     for (const linea of lineas) {
       if (esActa(linea)) continue;
-      if (linea.length <= 80 && RE_DIR_NUM.test(linea) && !RE_EXPLICATIVO.test(linea) && !esZona(linea)) { d.direccion = linea; break; }
+      if (linea.length <= 80 && linea.split(/\s+/).length <= 6 && RE_DIR_NUM.test(linea) && !RE_EXPLICATIVO.test(linea) && !esZona(linea)) { d.direccion = linea; break; }
     }
   }
   if (!d.direccion) {
