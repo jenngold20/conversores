@@ -172,6 +172,10 @@ function clasificar(texto, conFotos) {
     const primera = lineas[0];
     let resto = null;
     if (/^secuestro\b/i.test(primera)) { d.tipo = 'Secuestro'; resto = primera.replace(/^secuestro\b/i, '').trim(); }
+    else if (/^disu[a-záéíóú]*n\b/i.test(primera)) {
+      d.tipo = 'No secuestro'; d.clasif = 'Relevamiento';
+      resto = primera.replace(/^disu[a-záéíóú]*n\b/i, '').trim();
+    }
     else if (/^relevamiento\b/i.test(primera)) {
       d.tipo = 'No secuestro'; d.clasif = 'Relevamiento';
       resto = primera.replace(/^relevamiento\b/i, '').trim();

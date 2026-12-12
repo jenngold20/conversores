@@ -401,6 +401,9 @@
     return out;
   }
 
+  // Detalles válidos en OFICIO (secuestros y disuasión) según el desplegable de Urbetrack. Lo demás → PUESTO DE VENTA AMBULANTE.
+  const DETALLES_OFICIO = ['ARTESANO', 'COMERCIO', 'COMIDA ARTESANAL', 'FOOD TRUCK', 'MANTERO', 'PUESTO DE VENTA AMBULANTE'];
+
   function corregirIncidencia(cap, tipoArchivo) {
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
     const numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
@@ -538,8 +541,8 @@
     if (tipo === 'Secuestro') {
       const actasValidas = acts.filter(Boolean);
       if (!actasValidas.length) return { status: 'borrar', motivo: 'secuestro sin número de acta' };
-      const ultimo = infra || 'PUESTO DE VENTA AMBULANTE';
-      if (!infra) cambios.push({ tipo: 'infractor por defecto', de: '', a: ultimo });
+      const ultimo = DETALLES_OFICIO.includes(String(infra || '').toUpperCase()) ? infra : 'PUESTO DE VENTA AMBULANTE';
+      if (ultimo !== infra) cambios.push({ tipo: 'infractor por defecto', de: infra || '', a: ultimo });
       const mensajes = actasValidas.map((a) => [tipo, zona, direccion, a, ...detalles, ultimo].filter((x) => x !== ''));
       return { status: 'ok', mensajes, cambios, zona, tipo, avisos, direccion };
     }
@@ -555,8 +558,7 @@
       // Disuasión fuera de un chat de eventos (Avellaneda, otros polígonos) es OFICIO – Disuasión – infractor.
       if (tipo === 'Disuasión' && tipoArchivo !== 'evento' && tipoArchivo !== 'futbol') {
         // Detalles válidos con OFICIO – DISUASIÓN (desplegable de Urbetrack). Si el infractor no está en la lista, PUESTO DE VENTA AMBULANTE.
-        const DETALLES_DISUASION = ['ARTESANO', 'COMERCIO', 'COMIDA ARTESANAL', 'FOOD TRUCK', 'MANTERO', 'PUESTO DE VENTA AMBULANTE'];
-        const ultimoOficio = DETALLES_DISUASION.includes(String(infra || '').toUpperCase()) ? infra : 'PUESTO DE VENTA AMBULANTE';
+        const ultimoOficio = DETALLES_OFICIO.includes(String(infra || '').toUpperCase()) ? infra : 'PUESTO DE VENTA AMBULANTE';
         const mensajes = [['Disuasión', zona, direccion, ultimoOficio].filter((x) => x !== '')];
         return { status: 'ok', mensajes, cambios, zona, tipo, avisos, direccion };
       }
