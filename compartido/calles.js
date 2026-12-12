@@ -84,6 +84,9 @@
       // Parque 3 de Febrero: Iraola y Pedro Montt se cargan como Av. Iraola y Av. Infanta Isabel.
       { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*)?iraola\s+y\s+(av\.?\s*)?(pres\.?\s*)?(pedro\s+)?montt$/i,
         to: 'Av Iraola y Av Infanta Isabel', nota: 'Iraola y Pedro Montt → Av Iraola y Av Infanta Isabel' },
+      // Altura por defecto cuando la calle viene sin número.
+      { zona: '*', re: /^flor de oto[ñn]o$/i, to: 'Flor de Otoño 80', nota: 'Flor de Otoño sin altura → 80' },
+      { zona: '*', re: /^agua[ií]$/i, to: 'Aguaí 2050', nota: 'Aguaí sin altura → 2050' },
       // Como Urbetrack: reglas por zona que no estaban en SISEP.
       { zona: 'Corrientes Cultural', re: /^(av\.?\s*)?corrientes\s+cultural\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Corrientes ' + m[2], nota: 'Corrientes Cultural 1400 → Corrientes 1400' },
       // Sin calle ("Plaza Norte", "Plazoleta…"): Corrientes y Cerrito. Las intersecciones (" y ") no se tocan.
