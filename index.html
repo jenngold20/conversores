@@ -47,6 +47,8 @@
   .card:hover { transform: translateY(-2px); border-color: #d4c8f5; }
   .card:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(139, 114, 222, .25); }
   .icon { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; }
+  .card.uni .icon { background: #e0e7ff; color: #4338ca; }
+  .card.uni .go { color: #4338ca; }
   .card.urbe .icon { background: var(--mint-soft); color: var(--mint); }
   .card.sisep .icon { background: var(--lilac-soft); color: #3b2a80; }
   h2 { margin: 0; font: 600 21px/1.25 var(--f-display); font-variation-settings: 'SOFT' 100; }
@@ -82,6 +84,15 @@
   </header>
 
   <div class="grid">
+    <a class="card uni" href="unificado/index.html">
+      <span class="icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4z"/><path d="M13 4h7v7h-7z"/><path d="M4 13h7v7H4z"/><path d="M13 13l4 4 4-4"/></svg>
+      </span>
+      <h2>Conversor unificado</h2>
+      <p>Elegís la carpeta del chat una sola vez y descargás los dos archivos: el JSON para SISEP y el Excel para Urbetrack. Incluye verificación en USIG.</p>
+      <span class="go">Abrir unificado →</span>
+    </a>
+
     <a class="card urbe" href="urbetrack/corrector-chat-urbetrack.html">
       <span class="icon" aria-hidden="true">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="m8.5 10 2 2 4-4"/></svg>
@@ -110,7 +121,7 @@
     <div class="gal-empty" id="vacio">Cargando imágenes…</div>
   </section>
 
-  <p class="note">Todo se procesa en tu navegador. Las dos herramientas usan <code>compartido/calles.js</code>, así que una corrección de calle vale para las dos.</p>
+  <p class="note">Todo se procesa en tu navegador. Todas las herramientas usan <code>compartido/calles.js</code>, así que una corrección de calle vale para todas.</p>
 </main>
 
 <script>
