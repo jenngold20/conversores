@@ -274,6 +274,17 @@
     return filas.filter((f) => f.incluir && f.tipo === 'No secuestro');
   }
 
+  // Normalización de Urbetrack (nombres, Av., tipeos, intersecciones) aplicada al procesar y al editar.
+  function normalizarFila(f) {
+    if (!f.direccion) return;
+    const r = UB.normalizarDireccion(f.direccion, f.zona);
+    if (r.direccion && r.direccion !== f.direccion) {
+      f.notas.push(`normalizada: "${f.direccion}" → "${r.direccion}"`);
+      f.direccion = r.direccion;
+    }
+    (r.avisos || []).forEach((a) => f.notas.push(a));
+  }
+
   function recalcular(f) {
     f.errores = VNA.validar(f, nombresFotos);
     if (f.usig === 'no') f.errores.push('USIG no encuentra esta dirección (revisar tipeo o altura)');
@@ -381,7 +392,7 @@
     const cfg = { operativo: $('operativo').value, subnivel: $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
       reglas: $('reglas').checked, alturaAjuste: $('altura').checked };
     filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas;
-    filas.forEach((f) => { f.usig = null; recalcular(f); });
+    filas.forEach((f) => { f.usig = null; normalizarFila(f); recalcular(f); });
     renderTabla();
     if ($('usig').checked && filas.length) {
       corriendoUsig = true; actualizarResumen();
@@ -445,7 +456,7 @@
     if (k === 'incluir') f.incluir = ev.target.checked;
     else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona') f[k] = ev.target.value.trim();
     if (k === 'tipo' && ev.target.value !== 'No secuestro') f.subclasif = '';
-    if (k === 'direccion') f.usig = null;
+    if (k === 'direccion') { f.usig = null; f.notas = f.notas.filter((n) => !n.startsWith('normalizada') && !n.includes('(verificar)')); normalizarFila(f); }
     recalcular(f);
     renderTabla();
   });
