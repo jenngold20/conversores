@@ -360,7 +360,7 @@
       <thead>
         <tr>
           <th>#</th><th>Estado</th><th>Cargar</th><th>Fecha y hora</th><th>Dirección</th><th>Tipo</th>
-          <th>Subclasificación</th><th>Zona</th><th>Acta</th><th>Fotos</th><th>Notas / errores</th>
+          <th>Subclasificación</th><th>Acción</th><th>Cierre</th><th>Zona</th><th>Acta</th><th>Fotos</th><th>Notas / errores</th>
         </tr>
       </thead>
       <tbody id="cuerpo"></tbody>
@@ -774,9 +774,13 @@ function prepararFila(rep, cfg) {
     : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : /sin incidencias?/i.test(rep.texto) ? 'Relevamiento sin incidencia' : '')
     : d.clasif === 'Relevamiento' ? subRelevamiento(rep.texto) : '';
 
+  // Acción: "Disuasión" solo si el texto lo dice. Cierre ("¿Pasó algo más?"): Agresión y/o SAME si el texto los menciona.
+  const accion = /disu[a-záéíóú]*n\b/i.test(rep.texto || '') ? 'Disuasión' : '';
+  const cierre = [/agresi/i.test(rep.texto || '') ? 'Agresión' : '', /\bsame\b/i.test(rep.texto || '') ? 'SAME' : '']
+    .filter(Boolean).join(' + ');
   return {
     id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
-    turno: turnoPorHora(rep.dt, subnivel), zona, tipo: d.tipo, clasif: d.clasif, subclasif,
+    turno: turnoPorHora(rep.dt, subnivel), zona, tipo: d.tipo, clasif: d.clasif, subclasif, accion, cierre,
     acta: d.acta, articulos: d.articulos, bultos: d.bultos, fotos: rep.fotos, videos: rep.videos,
     remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '',
   };
@@ -871,7 +875,7 @@ function filasAJson(filas, chat) {
     filas: filas.map((f) => ({
       id: f.id, incluir: !!f.incluir, fecha: fechaLocalISO(f.fecha), direccion: f.direccion,
       observacion: f.observacion, operativo: f.operativo, subnivel: f.subnivel, turno: f.turno || '',
-      zona: f.zona, tipo: f.tipo, clasif: f.clasif, subclasif: f.subclasif || '', acta: f.acta,
+      zona: f.zona, tipo: f.tipo, clasif: f.clasif, subclasif: f.subclasif || '', accion: f.accion || '', cierre: f.cierre || '', acta: f.acta,
       articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
       remitente: f.remitente, texto: f.texto,
     })),
@@ -892,6 +896,7 @@ else root.VNA = API;
   let chatTexto = '';
   let chatNombre = '';
   let zonaDeTitulo = false; // la zona salió del título del chat: el desplegable se oculta
+  let subnivelDeTitulo = false; // el subnivel Patrulla salió del título del chat
   let nombresFotos = null;
 
   const $ = (id) => document.getElementById(id);
@@ -959,6 +964,8 @@ else root.VNA = API;
           ${cambio ? `<button class="btn btn-ghost" data-i="${i}" data-k="original">usar original: ${esc(f.dirOriginal)}</button>` : ''}</td>
         <td class="c-sel"><select data-i="${i}" data-k="tipo">${['', ...VNA.TIPOS].map((t) => `<option ${t === f.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
         <td class="c-sel"><select data-i="${i}" data-k="subclasif"><option></option>${subs.map((t) => `<option ${t === f.subclasif ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
+        <td class="c-sel"><select data-i="${i}" data-k="accion"><option></option><option ${f.accion === 'Disuasión' ? 'selected' : ''}>Disuasión</option></select></td>
+        <td class="c-sel"><select data-i="${i}" data-k="cierre"><option></option>${['Agresión', 'SAME', 'Agresión + SAME'].map((t) => `<option ${t === f.cierre ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
         <td class="c-sel"><select data-i="${i}" data-k="zona">${sinZona ? '<option value="" selected>—</option>' : '<option value=""></option>' + zonas.map((z) => `<option ${z === f.zona ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></td>
         <td class="c-acta"><input type="text" data-i="${i}" data-k="acta" value="${esc(f.acta)}"></td>
         <td><span class="fotos${f.fotos.length ? '' : ' cero'}">${f.fotos.length}</span></td>
@@ -984,7 +991,7 @@ else root.VNA = API;
     const k = el.dataset.k;
     if (Number.isNaN(i) || !k) return;
     if (k === 'incluir') filas[i].incluir = el.checked;
-    else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona') filas[i][k] = el.value.trim();
+    else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona' || k === 'accion' || k === 'cierre') filas[i][k] = el.value.trim();
     if (k === 'tipo' && el.value !== 'No secuestro') filas[i].subclasif = '';
     recalcular(i);
     renderTabla();
@@ -1009,6 +1016,10 @@ else root.VNA = API;
     // Venta ilegal en polígono: la zona sale del título del chat (ej. "WhatsApp Chat - Once.txt" → Once).
     if (zonaDeTitulo) $('zona').value = ''; // la zona del chat anterior no pasa al nuevo
     zonaDeTitulo = false;
+    // "Patrulla" en el título del chat (Venta ilegal) → subnivel Patrulla. Si el chat anterior lo puso, vuelve a Polígono.
+    if (subnivelDeTitulo) $('subnivel').value = 'Polígono';
+    subnivelDeTitulo = false;
+    if ($('operativo').value === 'Venta ilegal' && /patrulla/i.test(chatNombre)) { $('subnivel').value = 'Patrulla'; subnivelDeTitulo = true; }
     if ($('operativo').value === 'Venta ilegal' && $('subnivel').value === 'Polígono') {
       const zonaTitulo = VNA.zonaDeTexto(chatNombre, 'Venta ilegal');
       if (zonaTitulo) { $('zona').value = zonaTitulo; zonaDeTitulo = true; }
