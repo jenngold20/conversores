@@ -9,6 +9,7 @@
     'Once': 'Pueyrredón y Bartolomé Mitre',
     'Liniers': 'Rivadavia y José León Suárez',
     'Constitución': 'Brasil 1100',
+    'Corrientes Cultural': 'Corrientes y Cerrito',
     'Caminito': 'Pedro de Mendoza 1899',
     'Retiro': 'Ramos Mejía 1430',
     'Florida': 'Av. Corrientes y Florida',
@@ -77,6 +78,14 @@
       // Parque 3 de Febrero: Iraola y Pedro Montt se cargan como Av. Iraola y Av. Infanta Isabel.
       { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*)?iraola\s+y\s+(av\.?\s*)?(pres\.?\s*)?(pedro\s+)?montt$/i,
         to: 'Av. Iraola y Av. Infanta Isabel', nota: 'Iraola y Pedro Montt → Av. Iraola y Av. Infanta Isabel' },
+      // Como Urbetrack: reglas por zona que no estaban en SISEP.
+      { zona: 'Corrientes Cultural', re: /^(av\.?\s*)?corrientes\s+cultural\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Corrientes ' + m[2], nota: 'Corrientes Cultural 1400 → Corrientes 1400' },
+      // Sin calle ("Plaza Norte", "Plazoleta…"): Corrientes y Cerrito. Las intersecciones (" y ") no se tocan.
+      { zona: 'Corrientes Cultural', re: /^(?!.*\d)(?!.*\sy\s).*$/i, to: 'Corrientes y Cerrito', nota: 'sin calle → Corrientes y Cerrito' },
+      { zona: 'Constitución', re: /^(av\.?\s*|gral\.?\s*|general\s+)?hornos\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Hornos ' + m[2], nota: 'Hornos sin "Av." ni "Gral."' },
+      { zona: 'Constitución', re: /metrob[uú]s\s+brasil/i, to: 'Brasil 1100', nota: 'Metrobús Brasil → Brasil 1100' },
+      { zona: 'La Rural', re: /^calzada circular$/i, to: 'Las Heras 4103', nota: 'Calzada circular → Las Heras 4103' },
+      { zona: 'Once', re: /azucenas/i, to: 'Sarmiento y Pueyrredón', nota: 'azucenas → Sarmiento y Pueyrredón' },
       ...INTERIOR,
     ],
   };
