@@ -163,7 +163,7 @@ function direccionDeTexto(linea) {
   }
   candidato = candidato.split(/\s*[-–]\s*/)[0].replace(/[.;]+$/, '').trim();
   if (!/\d/.test(candidato)) return '';
-  return candidato.replace(/\s+al\s+(\d+)/i, ' $1').replace(/^(av|avda|avenida)(\.|\s)\s*/i, 'Av. ');
+  return candidato.replace(/\s+al\s+(\d+)/i, ' $1').replace(/^(av|avda|avenida)(\.|\s)\s*/i, 'Av ');
 }
 
 function clasificar(texto, conFotos) {
@@ -406,6 +406,14 @@ function prepararFila(rep, cfg) {
   if (cfg.alturaAjuste && dir && !reglaCambio && !esTope) {
     const a = alturaSISEP(dir);
     if (a.cambio) { direccion = a.dir; notas.push(`altura 00: "${dir}" → "${a.dir}" (si no existe, usar la original)`); }
+  }
+
+  // Misma normalización que Urbetrack (nombres, Av, tipeos, intersecciones), cuando la página carga urbe-logica.js.
+  const normalizar = root.UrbeTransform && root.UrbeTransform.normalizarDireccion;
+  if (normalizar && direccion) {
+    const n = normalizar(direccion, zona);
+    if (n && n.direccion && n.direccion !== direccion) { notas.push(`normalizada: "${direccion}" → "${n.direccion}"`); direccion = n.direccion; }
+    (n && n.avisos || []).forEach((a) => notas.push(a));
   }
 
   const incluir = !!direccion && tieneFotos;
