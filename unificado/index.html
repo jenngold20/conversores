@@ -350,19 +350,24 @@
       if (!m) continue;
       const nombre = m[1].replace(/^Av\.\s+/, '');
       const aprender = UB.normalizarNombre(nombre, '').aviso;
+      // USIG a veces necesita "Av." (Avellaneda, Corrientes...): se prueba con y sin el prefijo.
+      const candidatos = [...new Set([m[1].replace(/^Av\.\s+/, 'Av '), 'Av ' + nombre, nombre])];
       try {
-        const r = await fetch(USIG + new URLSearchParams({ calle: (aprender ? nombre : m[1].replace(/^Av\.\s+/, 'Av ')), altura: m[2], desambiguar: '1' }));
-        const datos = await r.json();
-        const norm = datos.Normalizacion || {};
-        const dirs = (norm.DireccionesCalleAltura && norm.DireccionesCalleAltura.direcciones) || [];
+        let norm = {}, dirs = [], ok = false;
+        for (const calle of candidatos) {
+          const r = await fetch(USIG + new URLSearchParams({ calle, altura: m[2], desambiguar: '1' }));
+          const datos = await r.json();
+          norm = datos.Normalizacion || {};
+          dirs = (norm.DireccionesCalleAltura && norm.DireccionesCalleAltura.direcciones) || [];
+          if (norm.TipoResultado === 'DireccionNormalizada') { ok = true; break; }
+        }
         // Nombre que el motor no conoce: se aprende el nombre oficial si coincide con el escrito.
-        if (aprender && norm.TipoResultado === 'DireccionNormalizada' && dirs.length) {
+        if (aprender && ok && dirs.length) {
           const oficial = nombreOficial(dirs[0].Calle);
           if (parecida(nombre, oficial)) UB.registrarCalle(oficial);
         }
-        const ok = norm.TipoResultado === 'DireccionNormalizada';
-        const candidatas = dirs.length ? dirs : ((norm.DireccionesCalleAltura && norm.DireccionesCalleAltura.direcciones) || []);
-        const ambiguo = norm.TipoResultado === 'Ambiguedad' && candidatas.some((c) => parecida(nombre, nombreOficial(c.Calle)));
+        // "Ambiguedad": USIG encontró la altura en varias calles con ese nombre. Vale si una coincide con el nombre escrito.
+        const ambiguo = norm.TipoResultado === 'Ambiguedad' && dirs.some((c) => parecida(nombre, nombreOficial(c.Calle)));
         for (const f of filas) if (f.direccion === dir) f.usig = (ok || ambiguo) ? 'ok' : 'no';
       } catch (e) {
         return 'No se pudo consultar USIG. Revisá la conexión o desmarcá la opción.';
