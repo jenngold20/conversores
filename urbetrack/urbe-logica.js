@@ -27,8 +27,8 @@
   // Las de "sin dirección" van en FALLBACK_SIN_DIRECCION.
   const REGLAS_DIRECCION = {
     'Cerviño': [
-      { re: /av\.?\s*sarmiento\s*2600/i, to: 'Av. Sarmiento 2601' },
-      { re: /^(av\.?\s*)?s+armiento\b/i, fn: () => 'Av. Sarmiento' }
+      { re: /av\.?\s*sarmiento\s*2600/i, to: 'Av Sarmiento 2601' },
+      { re: /^(av\.?\s*)?s+armiento\b/i, fn: () => 'Av Sarmiento' }
     ],
     'Barrio Chino': [
       { re: /arribe[nñ]os\s*2100/i, to: 'Arribeños 2105' }
@@ -58,20 +58,15 @@
       { re: /^(?!.*\d)(?!.*\sy\s).*$/i, to: 'Defensa 1080' }
     ],
     'Cafecito': [
-      { re: /interior del parque/i, to: 'Av. Figueroa Alcorta 2302' }
+      { re: /interior del parque/i, to: 'Av Figueroa Alcorta 2302' }
     ]
     // River: las reglas están en compartido/calles.js
   };
 
   // Sin dirección (solo relevamientos, hojas de ruta, etc.). En secuestros se borra.
   // Las demás están en compartido/calles.js
-  const FALLBACK_SIN_DIRECCION = {
-    'Mataderos': 'Bragado 6500',
-    'Corrientes Cultural': 'Corrientes y Cerrito',
-    'Parque 3 de Febrero': 'Infanta Isabel 400',
-    'Plaza Francia': 'Junín 1750',
-    'Avellaneda': 'Avellaneda y Nazca'
-  };
+  // Sin dirección por zona: ahora en compartido/calles.js (SIN_DIRECCION), igual para Urbetrack y SISEP.
+  const FALLBACK_SIN_DIRECCION = {};
 
   // ---------- Normalización de calles ----------
   // Nombres oficiales (sin acento, en minúscula) → forma correcta. Ampliable.
@@ -117,10 +112,10 @@
   CALLE_CLAVE.set('a gerchunoff', 'Alberto Gerchunoff');
   CALLE_CLAVE.set('parque mugica yrurtia', 'Rogelio Yrurtia'); // el chat lo escribe así, es Yrurtia
   CALLE_CLAVE.set('r rogelio', 'Rogelio Yrurtia');
-  CALLE_CLAVE.set('ac corrientes', 'Av. Corrientes'); // tipeo de "av corrientes"
+  CALLE_CLAVE.set('ac corrientes', 'Av Corrientes'); // tipeo de "av corrientes"
   CALLE_CLAVE.set('c arenales', 'Arenales'); // intersección en Plaza Arenales
-  CALLE_CLAVE.set('varela', 'Av. Varela'); // es avenida (USIG: VARELA AV.)
-  CALLE_CLAVE.set('juramento', 'Av. Juramento'); // es avenida (USIG: JURAMENTO AV.)
+  CALLE_CLAVE.set('varela', 'Av Varela'); // es avenida (USIG: VARELA AV.)
+  CALLE_CLAVE.set('juramento', 'Av Juramento'); // es avenida (USIG: JURAMENTO AV.)
   CALLE_CLAVE.set('mitre', 'Bartolomé Mitre'); // "Mitre" solo
   CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
   // Abreviaturas de José León Suárez que escriben en el chat
@@ -151,7 +146,7 @@
     let s = clean(raw).replace(/\.$/, '');
     let prefijo = false;
     if (/^(av|avda|avenida)\b\.?\s*/i.test(s)) { prefijo = true; s = s.replace(/^(av|avda|avenida)\b\.?\s*/i, ''); }
-    const prefijoDe = (c) => (c === 'Sarmiento' ? (esSarmientoAv(zona) ? 'Av. ' : '') : (AVENIDAS.includes(c) && prefijo ? 'Av. ' : ''));
+    const prefijoDe = (c) => (c === 'Sarmiento' ? (esSarmientoAv(zona) ? 'Av ' : '') : (AVENIDAS.includes(c) && prefijo ? 'Av ' : ''));
     const clave = sinAcentos(s);
     if (CALLE_CLAVE.has(clave)) {
       const c = CALLE_CLAVE.get(clave);
@@ -174,7 +169,7 @@
       const c = CALLE_CLAVE.get(mejor);
       return { nombre: prefijoDe(c) + c, aviso: 'tipeo corregido: "' + s + '" → ' + c, cambio: true };
     }
-    return { nombre: (prefijo ? 'Av. ' : '') + titulo(s), aviso: 'calle no reconocida: "' + s + '" (verificar)', cambio: true };
+    return { nombre: (prefijo ? 'Av ' : '') + titulo(s), aviso: 'calle no reconocida: "' + s + '" (verificar)', cambio: true };
   }
 
   // Dirección completa: "Calle 123" o "Calle y Otra". Devuelve { direccion, avisos }.
@@ -285,9 +280,9 @@
     const comentario = /\bno\b|visualiz|observ|se van|desplaz|eleven|paso|gente/i.test(s) || s.split(' ').length > 4;
     if (!comentario && /vendedor|senegal|mantero|artesan|comercio|food|parrilla|puesto|ambulante/i.test(s)) return 'infractor';
     if (/^\d{1,2}\s+de\s+[a-záéíóúñü]+(\s+de\s+\d{4})?\s+\d{1,5}[a-z]?$/i.test(s)) return 'direccion'; // "11 de septiembre 1900"
-    if (/^(av\.?\s+)?\d{1,2}\s+de\s+[a-záéíóúñü]+\s+y\s+[a-záéíóúñü.\s]+$/i.test(s)) return 'direccion'; // "Av. 9 de Julio y Lavalle"
+    if (/^(av\.?\s+)?\d{1,2}\s+de\s+[a-záéíóúñü]+\s+y\s+[a-záéíóúñü.\s]+$/i.test(s)) return 'direccion'; // "Av 9 de Julio y Lavalle"
     if (/^[a-záéíóúñü.\s]+?\s+\d{1,5}[a-z]?$/i.test(s)) return 'direccion';          // "Campana 200", "Av nazca 5"
-    if (/^[a-záéíóúñü.'’\s]+?\s+y\s+[a-záéíóúñü.'’\s]+$/i.test(s)) return 'direccion';   // "Av. Avellaneda y Nazca", "Juramento y O'Higgins"
+    if (/^[a-záéíóúñü.'’\s]+?\s+y\s+[a-záéíóúñü.'’\s]+$/i.test(s)) return 'direccion';   // "Av Avellaneda y Nazca", "Juramento y O'Higgins"
     return 'comentario';
   }
 
@@ -395,7 +390,7 @@
     for (const l of lineas) {
       const m = RE_FIG_ABREV.exec(clean(l));
       if (!m) { out.push(l); continue; }
-      out.push('Av. Figueroa Alcorta ' + m[1]);
+      out.push('Av Figueroa Alcorta ' + m[1]);
       if (clean(m[2])) out.push(m[2]);
     }
     return out;

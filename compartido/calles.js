@@ -10,9 +10,15 @@
     'Liniers': 'Rivadavia y José León Suárez',
     'Constitución': 'Brasil 1100',
     'Corrientes Cultural': 'Corrientes y Cerrito',
+    // Mismas direcciones por zona que usaba Urbetrack (antes en su propio archivo).
+    'Mataderos': 'Bragado 6500',
+    'Plaza Francia': 'Junín 1750',
+    'Avellaneda': 'Avellaneda y Nazca',
+    'Parque Chacabuco': 'Asamblea y Emilio Mitre',
+    'San Telmo': 'Defensa 1080',
     'Caminito': 'Pedro de Mendoza 1899',
     'Retiro': 'Ramos Mejía 1430',
-    'Florida': 'Av. Corrientes y Florida',
+    'Florida': 'Av Corrientes y Florida',
     'Parque Centenario': 'Leopoldo Marechal y Franklin',
     'Parque Chacabuco': 'Asamblea y Emilio Mitre',
     'Parque Patricios': 'Monteagudo y Patagones',
@@ -20,14 +26,14 @@
     'Parque Mugica': 'Alberto Gerchunoff 6000',
     'Parque Mujica': 'Alberto Gerchunoff 6000', // mismo parque, nombre de la lista de SISEP
     // Supuestos a revisar (no vienen de un dato confirmado):
-    'Boulevard Cerviño': 'Av. Sarmiento 2601',
+    'Boulevard Cerviño': 'Av Sarmiento 2601',
     'Plaza Serrano': 'Honduras y Costa Rica',
-    'Obelisco': 'Av. Corrientes y 9 de Julio',
+    'Obelisco': 'Av Corrientes y 9 de Julio',
     'Teatros': 'Corrientes y Callao',
     'Plaza Arenales': 'Arenales y Ayacucho',
-    'Parque Rivadavia': 'Av. Rivadavia 4900',
+    'Parque Rivadavia': 'Av Rivadavia 4900',
     'Parque Los Andes': 'Guzmán y Jorge Newbery',
-    'Pellegrini': 'Pellegrini y Av. Corrientes',
+    'Pellegrini': 'Pellegrini y Av Corrientes',
     'Barrio Chino': 'Arribeños y Juramento',
     'Parque 3 de Febrero': 'Infanta Isabel 400',
   };
@@ -45,7 +51,7 @@
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.
     correcciones: [
       // Hay dos Sarmiento: "Av. Sarmiento" en Cerviño, Rural y Palermo; "Sarmiento" solo en Once y el resto.
-      { zona: '*', re: /^(av\.?\s*)?sarmiento\s*2600$/i, to: 'Sarmiento 2601', toAv: 'Av. Sarmiento 2601',
+      { zona: '*', re: /^(av\.?\s*)?sarmiento\s*2600$/i, to: 'Sarmiento 2601', toAv: 'Av Sarmiento 2601',
         zonasConAv: /cervi|rural|palermo/i, nota: 'Sarmiento 2600 → 2601 (confirmado)' },
       { zona: 'Barrio Chino', re: /^arribe[ñn]os\s*2100$/i, to: 'Arribeños 2105', nota: 'Arribeños 2100 → 2105 (confirmado)' },
       { zona: 'Barrio Chino', re: /v[ií]a viva/i, to: 'Arribeños 2203', nota: 'vía viva → Arribeños 2203' },
@@ -59,7 +65,7 @@
       // San Telmo: Plaza Dorrego se carga como Defensa 1080 (las direcciones vacías se resuelven en cada herramienta).
       { zona: 'San Telmo', re: /plaza dorrego/i, to: 'Defensa 1080', nota: 'Plaza Dorrego → Defensa 1080' },
       // Figueroa Alcorta 2000 no existe en el callejero: se carga como 2001.
-      { zona: '*', re: /^(av\.?\s*)?(pres\.?\s*)?fig(ueroa|\.)?\s*\.?\s*alcorta\s+2000$/i, to: 'Av. Figueroa Alcorta 2001', nota: 'Figueroa Alcorta 2000 → 2001' },
+      { zona: '*', re: /^(av\.?\s*)?(pres\.?\s*)?fig(ueroa|\.)?\s*\.?\s*alcorta\s+2000$/i, to: 'Av Figueroa Alcorta 2001', nota: 'Figueroa Alcorta 2000 → 2001' },
       // Garibaldi 1000 (con o sin "al") se carga siempre como Brandsen 850.
       { zona: '*', re: /^garibaldi(\s+al)?\s+1000$/i, to: 'Brandsen 850', nota: 'Garibaldi 1000 → Brandsen 850' },
       // Roque Pérez llega hasta el 4000: alturas mayores se cargan como 4000.
@@ -77,7 +83,7 @@
         fn: (m) => 'Libertador ' + m[2], nota: 'Libertador normalizado' },
       // Parque 3 de Febrero: Iraola y Pedro Montt se cargan como Av. Iraola y Av. Infanta Isabel.
       { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*)?iraola\s+y\s+(av\.?\s*)?(pres\.?\s*)?(pedro\s+)?montt$/i,
-        to: 'Av. Iraola y Av. Infanta Isabel', nota: 'Iraola y Pedro Montt → Av. Iraola y Av. Infanta Isabel' },
+        to: 'Av Iraola y Av Infanta Isabel', nota: 'Iraola y Pedro Montt → Av Iraola y Av Infanta Isabel' },
       // Como Urbetrack: reglas por zona que no estaban en SISEP.
       { zona: 'Corrientes Cultural', re: /^(av\.?\s*)?corrientes\s+cultural\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Corrientes ' + m[2], nota: 'Corrientes Cultural 1400 → Corrientes 1400' },
       // Sin calle ("Plaza Norte", "Plazoleta…"): Corrientes y Cerrito. Las intersecciones (" y ") no se tocan.
