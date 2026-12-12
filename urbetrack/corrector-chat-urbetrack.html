@@ -881,7 +881,8 @@
       const ultimoEv = tipo === 'Disuasión' ? (infra || 'MANTERO') : 'Sin incidencias';
       // Disuasión fuera de un chat de eventos (Avellaneda, otros polígonos) es OFICIO – Disuasión – infractor.
       if (tipo === 'Disuasión' && tipoArchivo !== 'evento' && tipoArchivo !== 'futbol') {
-        const ultimoOficio = infra || 'PUESTO DE VENTA AMBULANTE';
+        // Solo MANTERO o PUESTO DE VENTA AMBULANTE: MANTERO si el texto lo aclara, si no, venta ambulante.
+        const ultimoOficio = /mantero/i.test(cap.join(' ')) ? 'MANTERO' : 'PUESTO DE VENTA AMBULANTE';
         const mensajes = [['Disuasión', zona, direccion, ultimoOficio].filter((x) => x !== '')];
         return { status: 'ok', mensajes, cambios, zona, tipo, avisos, direccion };
       }
