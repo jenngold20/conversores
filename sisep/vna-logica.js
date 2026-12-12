@@ -222,6 +222,11 @@ function clasificar(texto, conFotos) {
   if (!d.direccion) {
     for (const linea of lineas) { const x = interseccion(linea); if (x) { d.direccion = x; break; } }
   }
+  // Lugar antes del guión ("Recova - Av. Pueyrredón 75"): la dirección es la parte con altura.
+  if (/\s[-–]\s/.test(d.direccion)) {
+    const parte = d.direccion.split(/\s+[-–]\s+/).find((x) => /\d/.test(x));
+    if (parte) d.direccion = parte;
+  }
   d.direccion = limpiarComentario(d.direccion);
   const p = d.direccion.match(RE_PARENTESIS);
   if (p) { d.direccion = p[1].trim(); d.observacion = [p[2].trim(), p[3].trim()].filter(Boolean).join(' '); }
