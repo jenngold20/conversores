@@ -85,7 +85,7 @@
       { zona: 'Constitución', re: /^(av\.?\s*|gral\.?\s*|general\s+)?hornos\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Hornos ' + m[2], nota: 'Hornos sin "Av." ni "Gral."' },
       { zona: 'Constitución', re: /metrob[uú]s\s+brasil/i, to: 'Brasil 1100', nota: 'Metrobús Brasil → Brasil 1100' },
       { zona: 'La Rural', re: /^calzada circular$/i, to: 'Las Heras 4103', nota: 'Calzada circular → Las Heras 4103' },
-      { zona: 'Once', re: /azucenas/i, to: 'Sarmiento y Pueyrredón', nota: 'azucenas → Sarmiento y Pueyrredón' },
+      { zona: 'Once', re: /azucenas?\b/i, to: 'Sarmiento y Pueyrredón', nota: 'azucenas → Sarmiento y Pueyrredón' },
       ...INTERIOR,
     ],
   };
