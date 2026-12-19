@@ -288,7 +288,7 @@
 
   // Filas del JSON de SISEP: relevamientos y eventos (secuestros y actas se cargan a mano).
   function filasSisep() {
-    return filas.filter((f) => f.incluir && f.tipo === 'No secuestro');
+    return filas.filter((f) => f.incluir && (f.tipo === 'No secuestro' || f.tipo === 'Reclamo'));
   }
 
   // Normalización de Urbetrack (nombres, Av., tipeos, intersecciones) aplicada al procesar y al editar.

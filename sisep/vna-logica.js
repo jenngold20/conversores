@@ -378,6 +378,16 @@ function aplicarReglasCalle(zona, dir, tipo) {
   return null;
 }
 
+// "¿Qué encontré?" de SISEP para un reclamo, según el texto del chat. Sin coincidencia: SIN INCIDENCIAS.
+function encontradoDeReclamo(texto) {
+  const s = sinAcentos(texto || '');
+  const reglas = [[/comida artesanal/, 'Comida artesanal'], [/food ?truck/, 'Food truck'], [/parrill/, 'Parrilla'],
+    [/mantero/, 'Mantero'], [/puesto sin permiso/, 'Puesto sin permiso'], [/puesto con permiso/, 'Puesto con permiso'],
+    [/vendedor|ambulante/, 'Vendedor ambulante'], [/artesan/, 'Artesano'], [/comercio/, 'Comercio'], [/cartonero|carro/, 'Carro cartonero']];
+  const r = reglas.find(([re]) => re.test(s));
+  return r ? r[1] : 'SIN INCIDENCIAS';
+}
+
 // Arma la fila a partir de un reporte. cfg: { operativo, subnivel, zona, reglas, alturaAjuste }
 function prepararFila(rep, cfg) {
   const tieneFotos = rep.fotos.length > 0;
@@ -392,6 +402,18 @@ function prepararFila(rep, cfg) {
   if (!d.tipo && tieneFotos && d.direccion) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
   const soloDireccion = tieneFotos && !!d.direccion && norm(rep.texto) === norm(d.direccion);
   if (soloDireccion && (!d.tipo || d.tipo === 'No secuestro')) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
+  // Reclamo: tipo Reclamo, con su Nº de expediente y lo encontrado. La primera línea ("PATRÓN 6289") no es dirección.
+  let reclamo = null;
+  if (/^reclamo\b/i.test(String(rep.texto || '').trim())) {
+    d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = '';
+    reclamo = { origen: 'SI', expediente: ((/\b[A-Z]\d{5,}\/\d{2}\b/.exec(rep.texto) || [])[0]) || '',
+      encontrado: encontradoDeReclamo(rep.texto), infractor: 'nn' };
+    // Sin dirección: la de la zona que nombra el texto (ej. "Liniers"), como en Urbetrack.
+    const zonaReclamo = zonaDeTexto(rep.texto, 'Venta ilegal');
+    const mapaReclamo = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
+    const kz = Object.keys(mapaReclamo).find((z) => z.toLowerCase() === String(zonaReclamo || '').toLowerCase());
+    if (kz) d.direccion = mapaReclamo[kz];
+  }
 
   const op = cfg.operativo;
   const esEvento = op === 'Evento masivo' || op === 'Partido de fútbol';
@@ -449,7 +471,7 @@ function prepararFila(rep, cfg) {
     id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
     turno: turnoPorHora(rep.dt, subnivel), zona, tipo: d.tipo, clasif: d.clasif, subclasif,
     acta: d.acta, articulos: d.articulos, bultos: d.bultos, fotos: rep.fotos, videos: rep.videos,
-    remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '',
+    remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '', reclamo,
   };
 }
 
@@ -544,7 +566,7 @@ function filasAJson(filas, chat) {
       observacion: f.observacion, operativo: f.operativo, subnivel: f.subnivel, turno: f.turno || '',
       zona: f.zona, tipo: f.tipo, clasif: f.clasif, subclasif: f.subclasif || '', acta: f.acta,
       articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
-      remitente: f.remitente, texto: f.texto,
+      remitente: f.remitente, texto: f.texto, reclamo: f.reclamo || null,
     })),
   };
 }
