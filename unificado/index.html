@@ -269,6 +269,11 @@
   function filasUrbetrack() {
     const salida = [], fallos = [];
     for (const f of filas.filter((x) => x.incluir)) {
+      if (f.urbe) {
+        if (f.errores.length) { fallos.push(`fila ${f.id}: ${f.errores[0]}`); continue; }
+        for (const fila of f.filasUrb) { fila.files = (f.fotos || []).slice(); salida.push(fila); }
+        continue;
+      }
       if (!f.zona) { fallos.push(`fila ${f.id}: falta la zona para Urbetrack`); continue; }
       const r = UB.filaDesdeTexto(captionUrbetrack(f), stampDe(f.fecha), tipoUrbe());
       if (r.error) { fallos.push(`fila ${f.id}: ${r.error}`); continue; }
@@ -294,6 +299,7 @@
   }
 
   function recalcular(f) {
+    if (f.urbe) { f.estado = f.incluir ? (f.errores.length ? 'revisar' : 'lista') : 'no se carga'; return; }
     f.errores = VNA.validar(f, nombresFotos);
     if (f.usig === 'no') f.errores.push('USIG no encuentra esta dirección (revisar tipeo o altura)');
     f.estado = f.incluir ? (f.errores.length ? 'revisar' : 'lista') : 'no se carga';
@@ -310,6 +316,20 @@
     const zonas = VNA.ZONAS_POR_OPERATIVO[$('operativo').value] || [];
     const sinZona = esVenta() && $('subnivel').value !== 'Polígono';
     const filasHtml = filas.map((f, i) => {
+      if (f.urbe) {
+        const notasU = f.errores.map((e) => `<div class="err">${esc(e)}</div>`).join('');
+        return `<tr class="${visible(f) ? '' : 'oculta'}" data-i="${i}">
+        <td>${f.id}</td>
+        <td><span class="pill ${f.estado === 'lista' ? 'lista' : f.estado === 'revisar' ? 'revisar' : 'nocarga'}">${esc(f.estado)}</span></td>
+        <td><input type="checkbox" data-k="incluir" ${f.incluir ? 'checked' : ''}></td>
+        <td>${stampDe(f.fecha)}</td>
+        <td class="nota">${esc(f.texto)}</td>
+        <td><span class="chip c-cielo">Solo Urbetrack</span></td>
+        <td></td><td></td><td></td>
+        <td>${(f.fotos || []).length}</td>
+        <td>${notasU}</td>
+      </tr>`;
+      }
       const subs = f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
       const manual = f.tipo && f.tipo !== 'No secuestro' ? `<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
@@ -412,11 +432,42 @@
     return null;
   }
 
+  // Tipos que solo existen en Urbetrack (Reclamo, Hoja de ruta, Punto crónico, Patrulla, Derivado).
+  // No van al JSON de SISEP: solo al Excel de Urbetrack, con el motor de Urbetrack.
+  const TIPOS_SOLO_URB = /^(reclamo|hoja de ruta|punto cr[oó]nico|patrulla|derivad[oa])/i;
+  function fechaDeStampTexto(stamp) {
+    const m = /(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})\s*(?:([ap])\.?\s*m\.?)?/i.exec(stamp || '');
+    if (!m) return new Date();
+    let h = Number(m[4]);
+    if (m[6] && /p/i.test(m[6]) && h < 12) h += 12;
+    if (m[6] && /a/i.test(m[6]) && h === 12) h = 0;
+    return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), h, Number(m[5]));
+  }
+  function extraerSoloUrbetrack() {
+    const res = [];
+    let n = 0;
+    for (const e of UB.parse(chatTexto)) {
+      if (e.pre || e.system) continue;
+      const cuerpo = String(e.body || '').replace(/[\u200e\u200f]/g, '').trim();
+      const medio = /\(archivo adjunto\)\s*$/i.test(cuerpo) || /^<Multimedia omitido>/i.test(cuerpo) || /^IMG-/i.test(cuerpo);
+      if (!medio) continue;
+      const cap = (e.rest || []).map((l) => String(l).trim()).filter(Boolean);
+      if (!cap.length || !TIPOS_SOLO_URB.test(cap[0])) continue;
+      n++;
+      const r = UB.filaDesdeTexto(cap.join('\n'), e.stamp, tipoUrbe());
+      const foto = (/(IMG-[^\s]+?\.\w+)/i.exec(cuerpo) || [])[1];
+      res.push({ id: 'U' + n, urbe: true, fecha: fechaDeStampTexto(e.stamp), texto: cap.join(' / '),
+        fotos: foto ? [foto] : [], tipo: 'Solo Urbetrack', clasif: '', subclasif: '', zona: '', direccion: '', acta: '',
+        incluir: !r.error, estado: '', errores: r.error ? [r.error] : [], notas: [], filasUrb: r.filas || [] });
+    }
+    return res;
+  }
+
   async function convertir() {
     if (!chatTexto) return;
     const cfg = { operativo: $('operativo').value, subnivel: $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
       reglas: $('reglas').checked, alturaAjuste: $('altura').checked };
-    filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas;
+    filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas.concat(extraerSoloUrbetrack());
     filas.forEach((f) => { f.usig = null; normalizarFila(f); recalcular(f); });
     renderTabla();
     if ($('usig').checked && filas.length) {
