@@ -328,8 +328,9 @@
         <td><input type="checkbox" data-k="incluir" ${f.incluir ? 'checked' : ''}></td>
         <td>${stampDe(f.fecha)}</td>
         <td class="nota">${esc(f.texto)}</td>
-        <td><span class="chip c-cielo">Solo Urbetrack</span></td>
-        <td></td><td></td><td></td>
+        <td><span class="chip c-cielo">${esc(String(f.texto || '').split(' / ')[0])}</span></td>
+        <td>${esc(String(f.texto || '').split(' / ')[1] || '')}</td>
+        <td>${esc(((f.filasUrb || [])[0] || {}).direccion || '')}</td><td></td>
         <td>${(f.fotos || []).length}</td>
         <td>${notasU}</td>
       </tr>`;
