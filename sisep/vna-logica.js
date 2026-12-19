@@ -60,11 +60,11 @@ const RE_RUIDO = /^<?(multimedia omitido|media omitted|mensaje eliminado|this me
 const RE_EDITADO = /\s*<Se editó este mensaje\.?>/i;
 const RE_ACTA = /\bAS\s?:?\s?(\d{5,})\b/i;
 const RE_ACTA_SUELTA = /\bacta\s+(?:de\s+)?secuestro:?\s*(\d{5,})\b/i;
-const RE_SIN_INC = /sin incidencias?/i;
+const RE_SIN_INC = /sin\s+inc\w*/i;
 const RE_EXPLICATIVO = /secuest|dep[oó]sito|descarg/i;
 const RE_DIR_NUM = /\d|^(av\.?|avenida|calle)\s/i;
 const RE_PARENTESIS = /^(.*?)\s*\(([^)]*)\)\s*(.*)$/;
-const RE_COMENTARIO_SIN = /(?:[.,;]\s*|\s+)sin\s+(?:incidencias?|novedades?|inconvenientes?|personas?|mercader[ií]as?|secuestros?|cambios?|movimientos?)\b.*$/i;
+const RE_COMENTARIO_SIN = /(?:[.,;]\s*|\s+)sin\s+(?:inc\w*|novedades?|inconvenientes?|personas?|mercader[ií]as?|secuestros?|cambios?|movimientos?)\b.*$/i;
 const RE_COMENTARIO_FINAL = /(?:[.,;]\s*|\s+)(?:todo\s+(?:bien|ok|normal|tranquilo)|normal|tranquilo|ok|bien)\.?\s*$/i;
 const RE_CRUCE = /(?:[.,;]\s*|\s+)(?:esquina|esq)\b\.?.*$/i;
 const RE_CRUCE_SIN_ALTURA = /^([^\d,;()]{3,40}?)\s+(?:y|esquina|esq\.?)\s+([^\d,;()]{3,40}?)\.?$/i;
@@ -238,6 +238,8 @@ function clasificar(texto, conFotos) {
     if (parte) d.direccion = parte;
   }
   d.direccion = limpiarComentario(d.direccion);
+  // Rango de alturas ("Azcuénaga 200-300"): se toma el primer número.
+  d.direccion = d.direccion.replace(/(\d)\s*[-–]\s*\d+[a-z]?$/, '$1');
   const p = d.direccion.match(RE_PARENTESIS);
   if (p) { d.direccion = p[1].trim(); d.observacion = [p[2].trim(), p[3].trim()].filter(Boolean).join(' '); }
   const a = limpio.match(RE_ACTA) || limpio.match(RE_ACTA_SUELTA);
