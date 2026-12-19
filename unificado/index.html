@@ -135,6 +135,10 @@
   .vacio { text-align: center; padding: 42px 16px; color: var(--muted); }
   .vacio b { display: block; font: 600 18px var(--f-display); color: var(--ink-2); margin-bottom: 4px; }
   .oculta { display: none; }
+  tr.grupo td { background: #f5f1fc; color: var(--lilac-deep); font-weight: 700; font-size: 13px; letter-spacing: .02em; padding: 12px 12px 8px; border-bottom: 1px solid #e5dcf5; }
+  tr.grupo-revisar td { background: var(--peach-soft); color: var(--peach); }
+  tr.grupo-no-se-carga td { background: #efeaf7; color: var(--muted); }
+  tr.grupo-lista td { background: var(--mint-soft); color: var(--mint); }
 
   .pie { text-align: center; color: var(--muted); font-size: 13px; margin-top: 26px; }
   @media (max-width: 900px) { main { padding: 24px 16px 40px; } h1 { font-size: 30px; } }
@@ -305,7 +309,7 @@
     if (!filas.length) return;
     const zonas = VNA.ZONAS_POR_OPERATIVO[$('operativo').value] || [];
     const sinZona = esVenta() && $('subnivel').value !== 'Polígono';
-    $('cuerpo').innerHTML = filas.map((f, i) => {
+    const filasHtml = filas.map((f, i) => {
       const subs = f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
       const manual = f.tipo && f.tipo !== 'No secuestro' ? `<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
@@ -322,7 +326,22 @@
         <td>${(f.fotos || []).length}</td>
         <td>${notas}${manual}</td>
       </tr>`;
-    }).join('');
+    });
+    // Agrupadas: para cargar, para revisar y no se cargan, cada una con su título.
+    const orden = { 'lista': 0, 'revisar': 1, 'no se carga': 2 };
+    const etiquetas = { 'lista': 'Para cargar', 'revisar': 'Para revisar', 'no se carga': 'No se cargan' };
+    const idx = filas.map((f, i) => i).sort((a, b) => (orden[filas[a].estado] ?? 3) - (orden[filas[b].estado] ?? 3) || a - b);
+    let html = '', ultimo = null;
+    for (const i of idx) {
+      const e = filas[i].estado;
+      if (e !== ultimo) {
+        const n = filas.filter((x) => x.estado === e).length;
+        html += `<tr class="grupo grupo-${e.replace(/\s+/g, '-')}"><td colspan="11">${etiquetas[e] || e} · ${n}</td></tr>`;
+        ultimo = e;
+      }
+      html += filasHtml[i];
+    }
+    $('cuerpo').innerHTML = html;
     actualizarResumen();
   }
 

@@ -422,6 +422,8 @@ function prepararFila(rep, cfg) {
     if (a.cambio) { direccion = a.dir; notas.push(`altura 00: "${dir}" → "${a.dir}" (si no existe, usar la original)`); }
   }
 
+  // Una dirección tiene que tener altura o cruce (" y "). Si no, el texto no es dirección.
+  if (direccion && !/\d/.test(direccion) && !/\s+y\s+/i.test(direccion)) { notas.push(`no es una dirección: "${direccion}"`); direccion = ''; }
   // Misma normalización que Urbetrack (nombres, Av, tipeos, intersecciones), cuando la página carga urbe-logica.js.
   const reglaTexto = ((root.CALLES_COMPARTIDAS || {}).textoRegla || []).find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(rep.texto || ''));
   if (reglaTexto && reglaTexto.to !== direccion) { notas.push(reglaTexto.nota); direccion = reglaTexto.to; }
