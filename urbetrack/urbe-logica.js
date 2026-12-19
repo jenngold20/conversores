@@ -175,7 +175,7 @@
   // Dirección completa: "Calle 123" o "Calle y Otra". Devuelve { direccion, avisos }.
   function normalizarDireccion(dir, zona) {
     const avisos = [];
-    let d = clean(dir).replace(/^colectora\s+/i, ''); // "Colectora Gral Paz 10952" → "Gral Paz 10952"
+    let d = clean(dir).replace(/^colectora\s+/i, '').replace(/(\d)\s*[-–]\s*\d+[a-z]?$/, '$1'); // "Colectora Gral Paz 10952" → "Gral Paz 10952"; rango "200-300" → 200
     if (!d) return { direccion: d, avisos };
     // "Bacacay y 3401": la "y" sobra, es una altura. Se saca.
     const sobra = /^(.*?)\s+y\s+(\d{1,5}[a-z]?)$/i.exec(d);
@@ -262,7 +262,7 @@
   function fixTypos(t) {
     let s = clean(t);
     s = s.replace(/secuestr[oó]/i, 'Secuestro').replace(/decomis[oó]/i, 'Decomiso');
-    if (/^sin\s+incidenc/i.test(s)) return 'Sin incidencias';
+    if (/^sin\s+inc/i.test(s)) return 'Sin incidencias';
     return s;
   }
 
@@ -274,7 +274,7 @@
     const s = clean(t);
     if (!s) return 'vacio';
     if (actaOf(s)) return 'acta';
-    if (/^sin\s+incidenc/i.test(s)) return 'sin';
+    if (/^sin\s+inc/i.test(s)) return 'sin';
     if (/secuestr|decomis|ocupaci/i.test(s)) return 'detalle';
     if (GRUPOS.test(s)) return 'grupo';
     const comentario = /\bno\b|visualiz|observ|se van|desplaz|eleven|paso|gente/i.test(s) || s.split(' ').length > 4;
@@ -299,7 +299,7 @@
       .find((x) => sinAcentos(resto).startsWith(sinAcentos(x.name)));
     // Sin zona en la misma línea: "Relevamiento Lisandro de la Torre 2233" → tipo + dirección (la zona queda vacía).
     if (!z) {
-      const conSin = /^(.*?\d[^\s]*)\s+(sin\s+incidenc.*)$/i.exec(resto);
+      const conSin = /^(.*?\d[^\s]*)\s+(sin\s+inc.*)$/i.exec(resto);
       if (conSin) return [tipo, clean(conSin[1]), 'Sin incidencias'];
       if (/\d/.test(resto) || /\s+y\s+/i.test(resto)) return [tipo, clean(resto)];
       return null;
@@ -307,7 +307,7 @@
     resto = resto.slice(z.name.length).replace(/^[\s,.;]*/, '');
     // Si la zona y la calle se llaman igual (Florida 143), la dirección lleva el nombre de la zona
     const conNombre = (d) => (/^\d/.test(d) ? z.name + ' ' + d : d);
-    const r = /^(.*?\d[^\s]*)\s+(sin\s+incidenc.*)$/i.exec(resto);
+    const r = /^(.*?\d[^\s]*)\s+(sin\s+inc.*)$/i.exec(resto);
     if (r) return [tipo, z.name, conNombre(clean(r[1])), 'Sin incidencias'];
     if (/\d/.test(resto)) return [tipo, z.name, conNombre(clean(resto))];
     return null;
@@ -402,7 +402,7 @@
   function corregirIncidencia(cap, tipoArchivo) {
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
     const numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
-    cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, ''));
+    cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d)\s*[-–]\s*\d+[a-z]?$/, '$1'));
     // Sin palabra de tipo pero con acta: es un secuestro.
     if (!tipoOf(cap[0]) && cap.some((l) => RE_ACTA_EN_LINEA.test(clean(l)))) cap = ['Secuestro', ...cap];
     // Todo en una sola línea: "Relevamiento Avellaneda Av nazca 277 sin incidencia"
@@ -414,7 +414,7 @@
 
     // "Cuenca 430 sin incidencias" en una sola línea: separar la dirección del resultado
     cap = cap.flatMap((l) => {
-      const m = /^(.*\d.*?)\s+(sin\s+incidenc.*)$/i.exec(l);
+      const m = /^(.*\d.*?)\s+(sin\s+inc.*)$/i.exec(l);
       return m ? [m[1], 'Sin incidencias'] : [l];
     });
 
