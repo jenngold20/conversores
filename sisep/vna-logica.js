@@ -234,7 +234,7 @@ function clasificar(texto, conFotos) {
   }
   // Lugar antes del guión ("Recova - Av. Pueyrredón 75"): la dirección es la parte con altura.
   if (/\s[-–]\s/.test(d.direccion)) {
-    const parte = d.direccion.split(/\s+[-–]\s+/).find((x) => /\d/.test(x));
+    const parte = d.direccion.split(/\s+[-–]\s+/).find((x) => /\d/.test(x) || /\s+y\s+/i.test(x));
     if (parte) d.direccion = parte;
   }
   d.direccion = limpiarComentario(d.direccion);
