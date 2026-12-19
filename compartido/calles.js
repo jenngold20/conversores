@@ -50,6 +50,10 @@
     textoRegla: [
       { zona: 'Mataderos', re: /per[ií]metro/i, to: 'Lisandro de la Torre 2250', nota: 'recorrida de perímetro → Lisandro de la Torre 2250' },
     ],
+    // Textos que no se cargan nunca (SISEP y Urbetrack), tenga o no dirección.
+    descartarTexto: [
+      { re: /locales?\s+est[aá]n?\s+cerrad/i },
+    ],
     topes: [/^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.

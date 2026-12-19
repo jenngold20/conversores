@@ -507,6 +507,8 @@
       }
     }
 
+    // Textos que no se cargan nunca.
+    if (((root.CALLES_COMPARTIDAS || {}).descartarTexto || []).some((r) => r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'texto que no se carga' };
     // Dirección por texto de la zona (ej. Mataderos: "se recorre perímetro").
     const reglaTexto = ((root.CALLES_COMPARTIDAS || {}).textoRegla || []).find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(cap.join(' ')));
     if (reglaTexto && reglaTexto.to !== direccion) { cambios.push({ tipo: 'texto por zona', de: direccion, a: reglaTexto.to }); direccion = reglaTexto.to; }
