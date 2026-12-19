@@ -75,11 +75,12 @@
     'Morón', 'Felipe Vallese', 'Helguera', 'Chilecito', 'Joaquín V González', 'Perette', 'Iraola', 'Infanta Isabel','San Nicolás', 'Fray Cayetano',
     'Yerbal', 'Cerrito', 'Corrientes', 'Junín', 'Lima', 'Garay', 'Arribeños', 'Bragado', 'Infanta Isabel',
     'Pueyrredón', 'Ramón Falcón', 'Ramos Mejía', 'Sarmiento', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Flor de Otoño', 'Sara Beatriz', 'Colibrí', 'Aguaí', 'Brasil',
-    'Gral Paz', 'José León Suárez', 'Cuzco', 'Hornos', 'Pasteur', 'Castelli', 'Valentín Gómez', 'Ortiz', 'Alvear', 'Virrey Vertiz', '11 de Septiembre', 'Las Heras', 'Pedro Montt', 'Kennedy', 'Juan Domingo Perón', 'Carlos Pellegrini', '9 de Julio', 'Lavalle', 'Figueroa Alcorta', 'Alma Fuerte',
+    'Gral Paz', 'José León Suárez', 'Cuzco', 'Hornos', 'Pasteur', 'Castelli', 'Valentín Gómez', 'Ortiz', 'Alvear', 'Virrey Vertiz', '11 de Septiembre', 'Las Heras', 'Pedro Montt', 'Kennedy', 'Juan Domingo Perón', 'Carlos Pellegrini', '9 de Julio', 'Lavalle', 'Figueroa Alcorta', 'Almafuerte',
     'Jorge Newbery', 'Guzmán', 'Dorrego', 'Roque Pérez', 'Ramón Freire', 'García del Río', 'Superí', 'Chivilcoy',
     'Alberto Gerchunoff', 'Rogelio Yrurtia', 'Lincoln', 'Arenales', 'Nueva York', 'Brandsen',
     'Medrano', 'Bartolomé Mitre', 'Varela', 'Crisóstomo Álvarez', "O'Higgins", 'Juramento', 'Castañares', 'Defensa', 'Leopoldo Marechal', 'Franklin', 'Monteagudo', 'Patagones', 'Conde', 'Pedro de Mendoza',
-    'Chile', 'Belgrano', 'Independencia', 'Estados Unidos', 'Asamblea', 'Guillermo Udaondo', 'Libertador', 'Azcuenaga', 'Larrea'];
+    'Chile', 'Belgrano', 'Independencia', 'Estados Unidos', 'Asamblea', 'Guillermo Udaondo', 'Libertador', 'Azcuenaga', 'Larrea',
+    'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Pepirí', 'Eva Perón'];
   // Calles que el operador confirmó en el callejero de CABA aunque USIG no las tenga.
   // Dentro del rango de alturas se aceptan sin consultar USIG. Fuera del rango, sigue la verificación normal.
   const CALLES_VERIFICADAS = [
@@ -95,7 +96,7 @@
   };
   // Solo estas llevan "Av." delante. Las demás se escriben sin "Av".
   // "Sarmiento" lleva "Av." solo en Cerviño/rural (en Once es la calle Sarmiento sin "Av").
-  const AVENIDAS = ['Pueyrredón', 'Iraola', 'Infanta Isabel', 'Corrientes','Castañares','Lincoln','Avellaneda', 'Rivadavia', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Brasil', 'Alvear', '9 de Julio', 'Figueroa Alcorta'];
+  const AVENIDAS = ['Pueyrredón', 'Iraola', 'Infanta Isabel', 'Corrientes','Castañares','Lincoln','Avellaneda', 'Rivadavia', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Brasil', 'Alvear', '9 de Julio', 'Figueroa Alcorta', 'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Eva Perón'];
   const esSarmientoAv = (zona) => /cervi|rural|palermo/i.test(zona || '');
   const CONECTORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
 
@@ -118,6 +119,7 @@
   CALLE_CLAVE.set('varela', 'Av Varela'); // es avenida (USIG: VARELA AV.)
   CALLE_CLAVE.set('juramento', 'Av Juramento'); // es avenida (USIG: JURAMENTO AV.)
   CALLE_CLAVE.set('mitre', 'Bartolomé Mitre'); // "Mitre" solo
+  CALLE_CLAVE.set('alma fuerte', 'Almafuerte'); // se escribe todo junto
   CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
   // Abreviaturas de José León Suárez que escriben en el chat
   ['j.l. suares', 'j.l suares', 'jl suares', 'j.l. suarez'].forEach((k) => CALLE_CLAVE.set(k, 'José León Suárez'));
