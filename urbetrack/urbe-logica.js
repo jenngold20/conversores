@@ -507,6 +507,10 @@
       }
     }
 
+    // Dirección por texto de la zona (ej. Mataderos: "se recorre perímetro").
+    const reglaTexto = ((root.CALLES_COMPARTIDAS || {}).textoRegla || []).find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(cap.join(' ')));
+    if (reglaTexto && reglaTexto.to !== direccion) { cambios.push({ tipo: 'texto por zona', de: direccion, a: reglaTexto.to }); direccion = reglaTexto.to; }
+
     // Normalizar nombre de calle y altura, y detectar tipeos
     const nd = normalizarDireccion(direccion, zona);
     if (nd.direccion !== direccion) cambios.push({ tipo: 'calle normalizada', de: direccion, a: nd.direccion });
