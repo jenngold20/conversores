@@ -59,7 +59,7 @@
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
     ],
-    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
+    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i],
     // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
     esAviso: function (t) {
       const s = String(t || '').trim();
