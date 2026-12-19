@@ -45,7 +45,7 @@ const REGLAS_CALLE = [
   { zona: 'Once', re: /\bplaza\b/i, por: 'Rivadavia y Pueyrredón', nota: 'plaza → Rivadavia y Pueyrredón (Urbetrack)' },
   { zona: 'San Telmo', vacia: true, por: 'Defensa 1080', nota: 'sin dirección → Defensa 1080 (San Telmo)' },
   { zona: 'Parque 3 de Febrero', vacia: true, por: 'Infanta Isabel 400', nota: 'sin dirección → Infanta Isabel 400 (Urbetrack)' },
-  { zona: 'Mataderos', vacia: true, por: 'Bragado 6500', nota: 'sin dirección → Bragado 6500 (Urbetrack)' },
+  { zona: 'Mataderos', vacia: true, por: 'Lisandro de la Torre 2250', nota: 'sin dirección → Lisandro de la Torre 2250' },
   { zona: 'Avellaneda', vacia: true, por: 'Avellaneda y Nazca', nota: 'sin dirección → Avellaneda y Nazca (Urbetrack)' },
   { zona: 'Plaza Francia', vacia: true, por: 'Junín 1750', nota: 'sin dirección → Junín 1750 (Urbetrack)' },
 ];
@@ -419,6 +419,8 @@ function prepararFila(rep, cfg) {
   }
 
   // Misma normalización que Urbetrack (nombres, Av, tipeos, intersecciones), cuando la página carga urbe-logica.js.
+  const reglaTexto = ((root.CALLES_COMPARTIDAS || {}).textoRegla || []).find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(rep.texto || ''));
+  if (reglaTexto && reglaTexto.to !== direccion) { notas.push(reglaTexto.nota); direccion = reglaTexto.to; }
   const normalizar = root.UrbeTransform && root.UrbeTransform.normalizarDireccion;
   if (normalizar && direccion) {
     const n = normalizar(direccion, zona);

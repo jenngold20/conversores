@@ -11,7 +11,7 @@
     'Constitución': 'Brasil 1100',
     'Corrientes Cultural': 'Corrientes y Cerrito',
     // Mismas direcciones por zona que usaba Urbetrack (antes en su propio archivo).
-    'Mataderos': 'Bragado 6500',
+    'Mataderos': 'Lisandro de la Torre 2250',
     'Plaza Francia': 'Junín 1750',
     'Avellaneda': 'Avellaneda y Nazca',
     'Parque Chacabuco': 'Asamblea y Emilio Mitre',
@@ -46,6 +46,10 @@
   const CALLES_COMPARTIDAS = {
     sinDireccion: SIN_DIRECCION,
     // Alturas tope que terminan en 00 y existen tal cual en el callejero: no se les suma una.
+    // Dirección por texto de la zona: si el texto de la fila dice esto, la dirección es esta (aunque venga otra).
+    textoRegla: [
+      { zona: 'Mataderos', re: /per[ií]metro/i, to: 'Lisandro de la Torre 2250', nota: 'recorrida de perímetro → Lisandro de la Torre 2250' },
+    ],
     topes: [/^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.
