@@ -14,7 +14,7 @@ const EVENTO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Pla
 const PARTIDO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Plate Estadio', 'Ferro Estadio',
   'Huracán Estadio', 'All Boys Estadio', 'Riestra Estadio', 'San Lorenzo Estadio', 'Vélez Sarsfield Estadio', 'Otros'];
 const ZONAS_POR_OPERATIVO = { 'Venta ilegal': POLIGONOS, 'Evento masivo': EVENTO, 'Partido de fútbol': PARTIDO };
-const TIPOS = ['Secuestro', 'No secuestro', 'Acta de intimación'];
+const TIPOS = ['Secuestro', 'No secuestro', 'Acta de intimación', 'Reclamo'];
 const SUB_RELEVAMIENTO = ['MANTERO', 'PARRILLA', 'PUESTO SIN PERMISO', 'PUESTO CON PERMISO', 'VENDEDOR AMBULANTE',
   'FOOD TRUCK', 'ARTESANO', 'SIN INCIDENCIAS', 'DERIVADO', 'COMERCIO', 'COMIDA ARTESANAL', 'CARRO CARTONERO'];
 const SUB_EVENTO = ['Disuasión', 'Relevamiento sin incidencia'];

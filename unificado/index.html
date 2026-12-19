@@ -337,7 +337,7 @@
       }
       const subs = f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
-      const manual = f.tipo && f.tipo !== 'No secuestro' ? `<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
+      const manual = f.tipo && f.tipo !== 'No secuestro' && f.tipo !== 'Reclamo' ?`<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
       return `<tr class="${visible(f) ? '' : 'oculta'}" data-i="${i}">
         <td>${f.id}</td>
         <td><span class="pill ${f.estado === 'lista' ? 'lista' : f.estado === 'revisar' ? 'revisar' : 'nocarga'}">${esc(f.estado)}</span></td>
