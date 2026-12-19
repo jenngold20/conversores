@@ -238,8 +238,8 @@ function clasificar(texto, conFotos) {
     if (parte) d.direccion = parte;
   }
   d.direccion = limpiarComentario(d.direccion);
-  // Rango de alturas ("Azcuénaga 200-300"): se toma el primer número.
-  d.direccion = d.direccion.replace(/(\d)\s*[-–]\s*\d+[a-z]?$/, '$1');
+  // Rango de alturas ("Azcuénaga 200-300"): se toma el primer número y se le suma uno.
+  d.direccion = d.direccion.replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1));
   const p = d.direccion.match(RE_PARENTESIS);
   if (p) { d.direccion = p[1].trim(); d.observacion = [p[2].trim(), p[3].trim()].filter(Boolean).join(' '); }
   const a = limpio.match(RE_ACTA) || limpio.match(RE_ACTA_SUELTA);
