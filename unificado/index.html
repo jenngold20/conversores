@@ -274,6 +274,8 @@
         for (const fila of f.filasUrb) { fila.files = (f.fotos || []).slice(); salida.push(fila); }
         continue;
       }
+      // Punto crónico, hoja de ruta, patrulla y reclamo van a Urbetrack una sola vez, con su tipo (filas "Solo Urbetrack").
+      if (TIPOS_SOLO_URB.test(String(f.texto || '').trim())) continue;
       // Patrullas no llevan zona en el perfil: si el texto nombra un parque, se toma de ahí.
       if (!f.zona && esVenta()) f.zona = VNA.zonaDeTexto(f.texto || '', 'Venta ilegal') || '';
       if (!f.zona) { fallos.push(`fila ${f.id}: falta la zona para Urbetrack`); continue; }
