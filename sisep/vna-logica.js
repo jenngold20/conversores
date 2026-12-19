@@ -430,7 +430,8 @@ function prepararFila(rep, cfg) {
     (n && n.avisos || []).forEach((a) => notas.push(a));
   }
 
-  const incluir = !!direccion && tieneFotos;
+  const sinCarga = ((root.CALLES_COMPARTIDAS || {}).descartarTexto || []).some((r) => r.re.test(rep.texto || ''));
+  const incluir = !!direccion && tieneFotos && !sinCarga;
   if (!tieneFotos && (direccion || d.tipo)) observacion = observacion || 'Sin foto (obligatoria): no se carga';
   const subclasif = soloDireccion && d.tipo === 'No secuestro'
     ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')
