@@ -125,12 +125,22 @@ const esZona = (l) => {
   return POLIGONOS.some((z) => sinAcentos(z) === k || (k.length >= 8 && sinAcentos(z).endsWith(' ' + k)));
 };
 function quitarZonaInicial(t) {
-  const w = t.trim().split(/\s+/);
+  const w = t.replace(/[,;]/g, ' ').trim().split(/\s+/);
   for (const z of ZONAS_MAS_LARGAS) {
     const n = z.split(' ').length;
-    if (w.length > n && sinAcentos(w.slice(0, n).join(' ')) === sinAcentos(z)) return w.slice(n).join(' ');
+    if (w.length > n && sinAcentos(w.slice(0, n).join(' ')) === sinAcentos(z)) {
+      const resto = w.slice(n).join(' ');
+      // Si lo que sigue es solo un número, la calle se llama como la zona ("Avellaneda 3101"): no se quita.
+      if (/[a-záéíóúñ]/i.test(resto)) return resto;
+    }
   }
   return t;
+}
+
+// Quita la palabra de tipo y el nombre de zona del principio ("Relevamiento, Avellaneda, Avellaneda 3101" → "Avellaneda 3101").
+function limpiarDireccion(t) {
+  const s = t.replace(/^(relevamiento|secuestro|disu[a-záéíóú]*n|evento|hoja de ruta|punto cr[oó]nico|patrulla|derivado)\b[\s,.;:-]*/i, '').trim();
+  return quitarZonaInicial(s);
 }
 
 const limpiarComentario = (s) => s.replace(RE_COMENTARIO_SIN, '').replace(RE_COMENTARIO_FINAL, '')
@@ -169,7 +179,7 @@ function direccionDeTexto(linea) {
 function clasificar(texto, conFotos) {
   const d = { tipo: '', clasif: '', direccion: '', observacion: '', acta: '', articulos: '', bultos: '' };
   const limpio = texto.replace(RE_EDITADO, '').trim();
-  const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim()).filter(Boolean);
+  const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, '')).filter(Boolean);
   const esActa = (l) => RE_ACTA.test(l) || RE_ACTA_SUELTA.test(l);
 
   if (lineas.length) {
@@ -185,18 +195,18 @@ function clasificar(texto, conFotos) {
       resto = primera.replace(/^relevamiento\b/i, '').trim();
     }
     if (resto !== null) {
-      if (resto && !RE_SIN_INC.test(resto)) d.direccion = quitarZonaInicial(resto);
+      if (resto) { const x = limpiarComentario(limpiarDireccion(resto)); if (x) d.direccion = x; }
       else {
         // Dirección en la línea siguiente: la primera con letras y números que no sea acta, comentario ni nombre de zona.
         const conNumero = lineas.slice(1).find((l) => /[a-záéíóúñ]/i.test(l) && /\d/.test(l) && !esActa(l)
           && !RE_COMENTARIO.test(l) && !RE_SIN_INC.test(l) && !esZona(l));
-        if (conNumero) d.direccion = conNumero;
+        if (conNumero) d.direccion = limpiarDireccion(conNumero);
         else {
           // Lugar sin altura seguido de comentario ("Centro de trasbordo" + "Sin incidencias"): el lugar es la dirección.
           const sinNumero = lineas.slice(1).find((l, i) => /[a-záéíóúñ]/i.test(l) && !esActa(l) && !RE_COMENTARIO.test(l)
             && !RE_SIN_INC.test(l) && !esZona(l) && !/^\d+$/.test(l) && (lineas[i + 2] === undefined || RE_COMENTARIO.test(lineas[i + 2])
               || RE_SIN_INC.test(lineas[i + 2] || '')));
-          if (sinNumero) d.direccion = sinNumero;
+          if (sinNumero) d.direccion = limpiarDireccion(sinNumero);
         }
       }
     }

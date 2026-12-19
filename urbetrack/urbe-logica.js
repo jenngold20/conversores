@@ -289,7 +289,7 @@
   // "Relevamiento Avellaneda Av nazca 277 sin incidencia" → [tipo, zona, dirección, resultado]
   function partirLineaUnica(linea) {
     const s = clean(linea);
-    const t = /^(re[lv]e[lv]amiento|secuestr[oó]|decomis[oó]|hoja de ruta|punto cr[oó]nico|patrulla|derivado)\b\s*\.?\s*/i.exec(s);
+    const t = /^(re[lv]e[lv]amiento|secuestr[oó]|decomis[oó]|hoja de ruta|punto cr[oó]nico|patrulla|derivado)\b[\s,.;]*/i.exec(s);
     if (!t) return null;
     const tipo = tipoOf(t[1]);
     let resto = s.slice(t[0].length);
@@ -304,7 +304,7 @@
       if (/\d/.test(resto) || /\s+y\s+/i.test(resto)) return [tipo, clean(resto)];
       return null;
     }
-    resto = resto.slice(z.name.length).replace(/^\s*\.?\s*/, '');
+    resto = resto.slice(z.name.length).replace(/^[\s,.;]*/, '');
     // Si la zona y la calle se llaman igual (Florida 143), la dirección lleva el nombre de la zona
     const conNombre = (d) => (/^\d/.test(d) ? z.name + ' ' + d : d);
     const r = /^(.*?\d[^\s]*)\s+(sin\s+incidenc.*)$/i.exec(resto);
@@ -402,7 +402,7 @@
   function corregirIncidencia(cap, tipoArchivo) {
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
     const numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
-    cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina)));
+    cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, ''));
     // Sin palabra de tipo pero con acta: es un secuestro.
     if (!tipoOf(cap[0]) && cap.some((l) => RE_ACTA_EN_LINEA.test(clean(l)))) cap = ['Secuestro', ...cap];
     // Todo en una sola línea: "Relevamiento Avellaneda Av nazca 277 sin incidencia"
