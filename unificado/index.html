@@ -21,23 +21,26 @@
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; font: 15px/1.55 var(--f-ui); color: var(--ink);
+    margin: 0; min-height: 100vh; font: 16px/1.55 var(--f-ui); color: var(--ink);
     background: radial-gradient(1200px 500px at 10% -10%, #efe7ff 0%, transparent 60%),
                 radial-gradient(900px 400px at 100% 0%, #e3f6ee 0%, transparent 55%), var(--bg);
   }
-  main { max-width: 1180px; margin: 0 auto; padding: 36px 24px 56px; }
+  main { max-width: 1480px; margin: 0 auto; padding: 40px 40px 64px; }
 
   header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
   .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lilac); }
-  h1 { margin: 0 0 6px; font: 600 34px/1.15 var(--f-display); font-variation-settings: 'SOFT' 100; }
+  h1 { margin: 0 0 6px; font: 600 40px/1.15 var(--f-display); font-variation-settings: 'SOFT' 100; }
   .sub { margin: 0; color: var(--ink-2); max-width: 560px; }
+  .perfil-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; align-items: end; }
+  .perfil-grid select { width: 100%; }
+  .perfil-grid label { min-width: 0; }
   .privacidad {
     display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
     background: var(--mint-soft); color: var(--mint); font-size: 13px; font-weight: 600;
   }
 
   .card {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 22px 24px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 28px 30px;
     box-shadow: var(--shadow); margin-bottom: 18px;
   }
   .paso { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
@@ -45,7 +48,7 @@
     width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
     background: var(--lilac-soft); color: var(--lilac-deep); font: 600 15px var(--f-display);
   }
-  .paso h2 { margin: 0; font: 600 18px/1.2 var(--f-display); }
+  .paso h2 { margin: 0; font: 600 21px/1.2 var(--f-display); }
   .paso small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; font-family: var(--f-ui); }
 
   .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
@@ -108,8 +111,8 @@
   .fechas label { min-width: 150px; }
 
   /* Tabla */
-  .tabla-wrap { overflow: auto; max-height: 68vh; border-radius: 14px; border: 1px solid var(--line); }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; background: #fff; }
+  .tabla-wrap { overflow: auto; max-height: 72vh; border-radius: 14px; border: 1px solid var(--line); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; background: #fff; }
   thead th {
     position: sticky; top: 0; z-index: 1; background: #faf8ff; color: var(--ink-2); font-weight: 700; font-size: 12px;
     text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line);
@@ -134,7 +137,8 @@
   .oculta { display: none; }
 
   .pie { text-align: center; color: var(--muted); font-size: 13px; margin-top: 26px; }
-  @media (max-width: 640px) { h1 { font-size: 28px; } main { padding: 22px 14px 40px; } .card { padding: 18px; } }
+  @media (max-width: 900px) { main { padding: 24px 16px 40px; } h1 { font-size: 30px; } }
+  @media (max-width: 640px) { .card { padding: 18px; } }
 </style>
 </head>
 <body>
@@ -161,7 +165,7 @@
 
 <section class="card">
   <div class="paso"><span class="num">2</span><h2>Perfil del operativo<small>Se aplica a todas las filas del chat</small></h2></div>
-  <div class="row">
+  <div class="perfil-grid">
     <label>Operativo
       <select id="operativo">
         <option>Venta ilegal</option><option>Evento masivo</option><option>Partido de fútbol</option>
@@ -174,7 +178,7 @@
       <select id="zona"></select>
     </label>
   </div>
-  <div class="row" style="margin-top:14px">
+  <div class="row" style="margin-top:18px">
     <label class="check"><input type="checkbox" id="reglas" checked> Reglas de calles por zona</label>
     <label class="check"><input type="checkbox" id="altura" checked> Altura en 00 → una más</label>
     <label class="check"><input type="checkbox" id="usig" checked> Verificar calles en USIG</label>
