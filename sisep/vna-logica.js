@@ -200,7 +200,10 @@ function clasificar(texto, conFotos) {
         // Dirección en la línea siguiente: la primera con letras y números que no sea acta, comentario ni nombre de zona.
         const conNumero = lineas.slice(1).find((l) => /[a-záéíóúñ]/i.test(l) && /\d/.test(l) && !esActa(l)
           && !RE_COMENTARIO.test(l) && !RE_SIN_INC.test(l) && !esZona(l));
+        // "Av Díaz Vélez 4900 Se realizó retiro...": dirección y comentario en la misma línea (solo si empieza con "Av").
+        const mixta = conNumero ? null : lineas.slice(1).map((l) => /^\s*((?:av|avda|avenida)\.?\s+[^\d]+?\s\d{1,5})\s+\S/i.exec(l)).find(Boolean);
         if (conNumero) d.direccion = limpiarDireccion(conNumero);
+        else if (mixta) d.direccion = limpiarDireccion(mixta[1]);
         else {
           // Lugar sin altura seguido de comentario ("Centro de trasbordo" + "Sin incidencias"): el lugar es la dirección.
           const sinNumero = lineas.slice(1).find((l, i) => /[a-záéíóúñ]/i.test(l) && !esActa(l) && !RE_COMENTARIO.test(l)
@@ -218,6 +221,9 @@ function clasificar(texto, conFotos) {
   if (!d.direccion) {
     for (const linea of lineas) {
       if (esActa(linea)) continue;
+      // "Av Díaz Vélez 4900 Se realizó retiro...": dirección y comentario en la misma línea.
+      const mx = /^\s*((?:av|avda|avenida)\.?\s+[^\d]+?\s\d{1,5})\s+\S/i.exec(linea);
+      if (mx && !esZona(linea)) { d.direccion = limpiarDireccion(mx[1]); break; }
       if (esZona(linea) || linea.split(/\s+/).length > 6) continue; // el nombre de la zona o una frase larga no son dirección
       const x = direccionDeTexto(linea);
       if (x) { d.direccion = x; break; }
@@ -449,6 +455,19 @@ function prepararFila(rep, cfg) {
 
   // Una dirección tiene que tener altura o cruce (" y "). Si no, el texto no es dirección.
   if (direccion && !/\d/.test(direccion) && !/\s+y\s+/i.test(direccion)) { notas.push(`no es una dirección: "${direccion}"`); direccion = ''; }
+  // Sin zona en el perfil (Patrulla) y sin dirección: si el texto nombra un parque, la dirección por defecto de ese parque.
+  // Si no se sabe el parque, queda sin dirección y no se carga.
+  if (!direccion && !zona && !avisoDir && !sacar && d.tipo !== 'Secuestro' && d.tipo !== 'Reclamo') {
+    const mapa = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
+    const t = sinAcentos(rep.texto || '');
+    const parque = Object.keys(mapa).filter((z) => /^parque\s/i.test(z) && t.includes(sinAcentos(z)))
+      .sort((a, b) => b.length - a.length)[0];
+    if (parque) {
+      direccion = mapa[parque];
+      notas.push(`sin dirección → ${direccion} (${parque})`);
+      if (!d.tipo) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
+    }
+  }
   // Misma normalización que Urbetrack (nombres, Av, tipeos, intersecciones), cuando la página carga urbe-logica.js.
   const reglaTexto = ((root.CALLES_COMPARTIDAS || {}).textoRegla || []).find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(rep.texto || ''));
   if (reglaTexto && reglaTexto.to !== direccion) { notas.push(reglaTexto.nota); direccion = reglaTexto.to; }
