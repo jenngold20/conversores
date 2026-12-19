@@ -394,6 +394,15 @@ function encontradoDeReclamo(texto) {
   return r ? r[1] : 'SIN INCIDENCIAS';
 }
 
+// "¿Se identifica al infractor?" según el chat: 'si' si se habló con el infractor o se tomaron sus datos;
+// 'no' si no había nadie o no se lo menciona.
+function infractorDeReclamo(texto) {
+  const s = sinAcentos(texto || '');
+  if (/no (se encuentra|hay|habia) (nadie|ningun|ninguna)|sin (responsable|infractor)|no se identifica/.test(s)) return 'no';
+  if (/infractor|responsable|dni|se identifica|titular|dueno|duena|encargad|accede|se le (informa|indica|notifica)/.test(s)) return 'si';
+  return 'no';
+}
+
 // Arma la fila a partir de un reporte. cfg: { operativo, subnivel, zona, reglas, alturaAjuste }
 function prepararFila(rep, cfg) {
   const tieneFotos = rep.fotos.length > 0;
@@ -413,7 +422,7 @@ function prepararFila(rep, cfg) {
   if (/^reclamo\b/i.test(String(rep.texto || '').trim())) {
     d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = '';
     reclamo = { origen: 'SI', expediente: ((/\b[A-Z]\d{5,}\/\d{2}\b/.exec(rep.texto) || [])[0]) || '',
-      encontrado: encontradoDeReclamo(rep.texto), infractor: 'nn' };
+      encontrado: encontradoDeReclamo(rep.texto), infractor: infractorDeReclamo(rep.texto) };
     // Sin dirección: la de la zona que nombra el texto (ej. "Liniers"), como en Urbetrack.
     const zonaReclamo = zonaDeTexto(rep.texto, 'Venta ilegal');
     const mapaReclamo = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
