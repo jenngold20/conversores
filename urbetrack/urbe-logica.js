@@ -72,7 +72,7 @@
   // Nombres oficiales (sin acento, en minúscula) → forma correcta. Ampliable.
   const CALLES = ['Avellaneda', 'Nazca', 'Bacacay', 'Campana', 'Cuenca', 'Argerich', 'Aranguren', 'Bogotá',
     'Bahía Blanca', 'Concordia', 'Culpina', 'Emilio Lamarca', 'Emilio Mitre', 'Venancio Flores', 'Rivadavia', 'Florida',
-    'Morón', 'Felipe Vallese', 'Helguera', 'Chilecito', 'Joaquín V González', 'Iraola', 'Infanta Isabel','San Nicolás', 'Fray Cayetano',
+    'Morón', 'Felipe Vallese', 'Helguera', 'Chilecito', 'Joaquín V González', 'Perette, Carlos H.', 'Iraola', 'Infanta Isabel','San Nicolás', 'Fray Cayetano',
     'Yerbal', 'Cerrito', 'Corrientes', 'Junín', 'Lima', 'Garay', 'Arribeños', 'Bragado', 'Infanta Isabel',
     'Pueyrredón', 'Ramón Falcón', 'Ramos Mejía', 'Sarmiento', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Flor de Otoño', 'Sara Beatriz', 'Colibrí', 'Aguaí', 'Brasil',
     'Gral Paz', 'José León Suárez', 'Cuzco', 'Hornos', 'Pasteur', 'Castelli', 'Valentín Gómez', 'Ortiz', 'Alvear', 'Virrey Vertiz', '11 de Septiembre', 'Las Heras', 'Pedro Montt', 'Kennedy', 'Juan Domingo Perón', 'Carlos Pellegrini', '9 de Julio', 'Lavalle', 'Figueroa Alcorta', 'Alma Fuerte',
@@ -83,6 +83,7 @@
   // Calles que el operador confirmó en el callejero de CABA aunque USIG no las tenga.
   // Dentro del rango de alturas se aceptan sin consultar USIG. Fuera del rango, sigue la verificación normal.
   const CALLES_VERIFICADAS = [
+    { nombre: 'Perette, Carlos H.', desde: 1100, hasta: 1100 },
     { nombre: 'Flor de Otoño', desde: 1, hasta: 1100 },
     { nombre: 'Sara Beatriz', desde: 1, hasta: 1100 },
     { nombre: 'Colibrí', desde: 1, hasta: 1100 },

@@ -49,6 +49,7 @@
     // Dirección por texto de la zona: si el texto de la fila dice esto, la dirección es esta (aunque venga otra).
     textoRegla: [
       { zona: 'Mataderos', re: /per[ií]metro/i, to: 'Lisandro de la Torre 2250', nota: 'recorrida de perímetro → Lisandro de la Torre 2250' },
+      { zona: 'Retiro', re: /perette/i, to: 'Perette, Carlos H. 1100', nota: 'Perette → Perette, Carlos H. 1100' },
     ],
     // Disuasión sin dirección: no se carga, en cualquier zona (SISEP y Urbetrack).
     descartarSinDireccion: [
@@ -58,7 +59,7 @@
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
     ],
-    topes: [/^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
+    topes: [/^perette, carlos h\. 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.
     correcciones: [
