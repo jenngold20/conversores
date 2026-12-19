@@ -50,6 +50,10 @@
     textoRegla: [
       { zona: 'Mataderos', re: /per[ií]metro/i, to: 'Lisandro de la Torre 2250', nota: 'recorrida de perímetro → Lisandro de la Torre 2250' },
     ],
+    // Disuasión sin dirección: no se carga, en cualquier zona (SISEP y Urbetrack).
+    descartarSinDireccion: [
+      { zona: '*', re: /disu[a-záéíóú]*n\b/i },
+    ],
     // Textos que no se cargan nunca (SISEP y Urbetrack), tenga o no dirección.
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },

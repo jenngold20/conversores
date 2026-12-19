@@ -204,7 +204,7 @@ function clasificar(texto, conFotos) {
         else {
           // Lugar sin altura seguido de comentario ("Centro de trasbordo" + "Sin incidencias"): el lugar es la dirección.
           const sinNumero = lineas.slice(1).find((l, i) => /[a-záéíóúñ]/i.test(l) && !esActa(l) && !RE_COMENTARIO.test(l)
-            && !RE_SIN_INC.test(l) && !esZona(l) && !/^\d+$/.test(l) && (lineas[i + 2] === undefined || RE_COMENTARIO.test(lineas[i + 2])
+            && !RE_SIN_INC.test(l) && !esZona(l) && !subRelevamiento(l) && !/^\d+$/.test(l) && (lineas[i + 2] === undefined || RE_COMENTARIO.test(lineas[i + 2])
               || RE_SIN_INC.test(lineas[i + 2] || '')));
           if (sinNumero) d.direccion = limpiarDireccion(sinNumero);
         }
@@ -401,6 +401,8 @@ function prepararFila(rep, cfg) {
   else if (subnivel === 'Polígono') zona = cfg.zona || '';
   if (esEvento) d.clasif = d.tipo === 'No secuestro' ? 'Evento' : '';
 
+  // Disuasión sin dirección: no se carga, en cualquier zona.
+  const sacar = !d.direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(rep.texto || ''));
   let dir = d.direccion;
   let reglaCambio = false; // una regla fijó la altura (ej. tope 1700): no se le suma uno
   if (cfg.reglas && zona) {
@@ -431,7 +433,7 @@ function prepararFila(rep, cfg) {
   }
 
   const sinCarga = ((root.CALLES_COMPARTIDAS || {}).descartarTexto || []).some((r) => r.re.test(rep.texto || ''));
-  const incluir = !!direccion && tieneFotos && !sinCarga;
+  const incluir = !!direccion && tieneFotos && !sinCarga && !sacar;
   if (!tieneFotos && (direccion || d.tipo)) observacion = observacion || 'Sin foto (obligatoria): no se carga';
   const subclasif = soloDireccion && d.tipo === 'No secuestro'
     ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')

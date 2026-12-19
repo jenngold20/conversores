@@ -496,6 +496,8 @@
     // Si la dirección repite el tipo o la zona ("Relevamiento Florida 716"), se quita
     direccion = direccion.replace(/^(re[lv]e[lv]amiento|secuestr\w*|decomis\w*|hoja de ruta|punto cr\w*)\s+/i, '');
 
+    // Disuasión sin dirección: no se carga, en cualquier zona.
+    if (!direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'disuasión sin dirección' };
     if (!direccion) {
       if (tipo === 'Secuestro') return { status: 'borrar', motivo: 'secuestro sin dirección' };
       const fb = FALLBACK_SIN_DIRECCION[zona] || sinDireccionDe(zona);
