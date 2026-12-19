@@ -175,7 +175,7 @@
   // Dirección completa: "Calle 123" o "Calle y Otra". Devuelve { direccion, avisos }.
   function normalizarDireccion(dir, zona) {
     const avisos = [];
-    let d = clean(dir).replace(/^colectora\s+/i, '').replace(/(\d)\s*[-–]\s*\d+[a-z]?$/, '$1'); // "Colectora Gral Paz 10952" → "Gral Paz 10952"; rango "200-300" → 200
+    let d = clean(dir).replace(/^colectora\s+/i, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)); // "Colectora Gral Paz 10952" → "Gral Paz 10952"; rango "200-300" → 200
     if (!d) return { direccion: d, avisos };
     // "Bacacay y 3401": la "y" sobra, es una altura. Se saca.
     const sobra = /^(.*?)\s+y\s+(\d{1,5}[a-z]?)$/i.exec(d);
@@ -402,7 +402,7 @@
   function corregirIncidencia(cap, tipoArchivo) {
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
     const numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
-    cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d)\s*[-–]\s*\d+[a-z]?$/, '$1'));
+    cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)));
     // Sin palabra de tipo pero con acta: es un secuestro.
     if (!tipoOf(cap[0]) && cap.some((l) => RE_ACTA_EN_LINEA.test(clean(l)))) cap = ['Secuestro', ...cap];
     // Todo en una sola línea: "Relevamiento Avellaneda Av nazca 277 sin incidencia"
