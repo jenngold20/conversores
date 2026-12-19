@@ -97,6 +97,8 @@
       // Parque 3 de Febrero: Iraola y Pedro Montt se cargan como Av. Iraola y Av. Infanta Isabel.
       { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*)?iraola\s+y\s+(av\.?\s*)?(pres\.?\s*)?(pedro\s+)?montt$/i,
         to: 'Av Iraola y Av Infanta Isabel', nota: 'Iraola y Pedro Montt → Av Iraola y Av Infanta Isabel' },
+      // Sara Beatriz Fernández → Sara Beatriz (el apellido no se carga).
+      { zona: '*', re: /^sara beatriz fern[aá]ndez\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Sara Beatriz ' + m[1], nota: 'Sara Beatriz Fernández → Sara Beatriz' },
       // Altura por defecto cuando la calle viene sin número.
       { zona: '*', re: /^flor de oto[ñn]o$/i, to: 'Flor de Otoño 80', nota: 'Flor de Otoño sin altura → 80' },
       { zona: '*', re: /^agua[ií]$/i, to: 'Aguaí 2050', nota: 'Aguaí sin altura → 2050' },
