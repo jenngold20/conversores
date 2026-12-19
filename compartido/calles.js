@@ -60,12 +60,18 @@
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
     ],
     topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i],
+    // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
+    esAviso: function (t) {
+      const s = String(t || '').trim();
+      return /\b\d{1,2}[:.]\d{2}\b|\bhs\b/i.test(s) || s.split(/\s+/).length > 6;
+    },
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.
     correcciones: [
       // Hay dos Sarmiento: "Av. Sarmiento" en Cerviño, Rural y Palermo; "Sarmiento" solo en Once y el resto.
       { zona: '*', re: /^(av\.?\s*)?sarmiento\s*2600$/i, to: 'Sarmiento 2601', toAv: 'Av Sarmiento 2601',
         zonasConAv: /cervi|rural|palermo/i, nota: 'Sarmiento 2600 → 2601 (confirmado)' },
+      { zona: 'Liniers', re: /^(rivadavia\s+)?y\s+las\s+v[ií]as$/i, to: 'Rivadavia', nota: 'y las vías → Rivadavia (Liniers)' },
       { zona: 'Barrio Chino', re: /^arribe[ñn]os\s*2100$/i, to: 'Arribeños 2105', nota: 'Arribeños 2100 → 2105 (confirmado)' },
       { zona: 'Barrio Chino', re: /v[ií]a viva/i, to: 'Arribeños 2203', nota: 'vía viva → Arribeños 2203' },
       { zona: 'Constitución', re: /^lima oeste$/i, to: 'Lima 1750', nota: 'Lima Oeste → Lima 1750' },

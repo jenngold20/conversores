@@ -499,6 +499,8 @@
 
     // Disuasión sin dirección: no se carga, en cualquier zona.
     if (!direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'disuasión sin dirección' };
+    // Un aviso ("19:00 hs ...") no es una dirección: no se carga y no se le pone la por defecto de la zona.
+    if (direccion && ((root.CALLES_COMPARTIDAS || {}).esAviso || (() => false))(direccion)) return { status: 'borrar', motivo: 'aviso sin dirección' };
     if (!direccion) {
       if (tipo === 'Secuestro') return { status: 'borrar', motivo: 'secuestro sin dirección' };
       const fb = FALLBACK_SIN_DIRECCION[zona] || sinDireccionDe(zona);

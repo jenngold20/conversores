@@ -403,9 +403,12 @@ function prepararFila(rep, cfg) {
 
   // Disuasión sin dirección: no se carga, en cualquier zona.
   const sacar = !d.direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(rep.texto || ''));
-  let dir = d.direccion;
+  // Un aviso ("19:00 hs ...") no es una dirección: queda sin dirección y no se le pone la por defecto de la zona.
+  const avisoDir = !!d.direccion && !!((root.CALLES_COMPARTIDAS || {}).esAviso || (() => false))(d.direccion);
+  if (avisoDir) notas.push(`no es una dirección (aviso): "${d.direccion}"`);
+  let dir = avisoDir ? '' : d.direccion;
   let reglaCambio = false; // una regla fijó la altura (ej. tope 1700): no se le suma uno
-  if (cfg.reglas && zona) {
+  if (cfg.reglas && zona && !avisoDir) {
     const r = aplicarReglasCalle(zona, dir, d.tipo);
     if (r) {
       notas.push(`regla de calle: "${dir || '(vacío)'}" → "${r.dir}" (${r.nota})`);
