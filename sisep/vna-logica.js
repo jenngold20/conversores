@@ -345,6 +345,54 @@ function subRelevamiento(texto) {
   return '';
 }
 
+// "¿Qué hice?", "¿Pasó algo más?", infractor y actas del formulario, según el texto. Las opciones son las de SISEP.
+// Lo que el texto no dice queda vacío: el script avisa y se completa a mano.
+function accionesDeTexto(texto) {
+  const s = sinAcentos(texto || '').replace(/\s+/g, ' ');
+  const si = (re) => re.test(s);
+  const a = { disuasion: false, desalojo: false, derivado: null, sinAccion: null, noSePudo: null };
+  a.desalojo = si(/\bdesaloj/) && !si(/\b(sin|no hubo|no se realiz\w*) desaloj/);
+  a.disuasion = si(/\bdisua[ds]/) || si(/\b(?:acceden?|empiezan?|comienzan?|proceden?) a (?:levantar|retirar|guardar|irse)/)
+    || (si(/\bse (?:retiran?|retiraron|retiro|van|fueron|dan a la fuga|dieron a la fuga)\b/) && !si(/\bno se (?:retira|van|quiere)/));
+  if (si(/\bderiv(?:e|o|a|amos|an|ado|ada|aron)\b/)) {
+    const destinos = [[/\bferias?\b/, 'Ferias'], [/\bhigiene\b/, 'Higiene'], [/\bordenamiento\b/, 'Ordenamiento'], [/\bgoiep\b/, 'GOIEP'],
+      [/\btransito\b/, 'Tránsito'], [/\blogistica\b/, 'Logística'], [/fuera de operatoria/, 'Fuera de operatoria']];
+    a.derivado = { a: (destinos.find(([re]) => si(re)) || [])[1] || '' };
+  }
+  if (si(/\bno (?:se pudo|se puede|pudimos|podemos) (?:actuar|proceder|intervenir|realizar|avanzar|trabajar)|\bpor falta de (?:apoyo|personal|policia)/)) {
+    a.noSePudo = { motivo: si(/falta de (?:apoyo|personal|policia)|sin (?:apoyo|personal|presencia) (?:de )?(?:la )?polici/) ? 'Falta apoyo policial'
+      : si(/entorpec|terceros/) ? 'Terceros entorpecen el procedimiento' : '' };
+  }
+  if (!a.disuasion && !a.desalojo && !a.derivado && !a.noSePudo && si(/\b(?:puestos? con permiso|(?:presenta|exhibe|muestra|posee|tiene|cuenta con) (?:el |su )?permiso|permiso (?:vigente|al dia|en regla))/)
+    && !si(/\bno (?:presenta|exhibe|muestra|posee|tiene|cuenta con) (?:el |su )?permiso/)) {
+    a.sinAccion = { expediente: (/\bEX-?\s?\d{4}[-\w]*/i.exec(texto) || [''])[0].trim() };
+  }
+  const extra = { agresion: si(/\bagresion|\bagred(?:e|io|en|ieron|ido|ida)\b/) && !si(/\b(sin|no hubo) agresion/), terceros: si(/\bentorpec/),
+    fiscalia: null, same: si(/\bsame\b|\bambulancia\b/) && !si(/\bsin (?:same|ambulancia)/) };
+  if (si(/\bfiscalia\b|\bfiscal de turno\b/)) {
+    const motivos = [[/arma blanca|cuchillo/, 'Arma blanca'], [/agred|agresion/, 'Agresión'], [/entorpec/, 'Entorpecer'], [/resist/, 'Resistencia']];
+    extra.fiscalia = { motivo: (motivos.find(([re]) => si(re)) || [])[1] || '', curso: si(/\bno (?:dio|da|dan|dieron) curso/) ? 'No dio curso' : si(/\b(?:dio|da|dan|dieron) curso/) ? 'Dio curso' : '' };
+  }
+  // Infractor: identificado solo si el chat trae su nombre o su documento.
+  const dni = (/\b(?:dni|cuit|cuil|documento)\b\D{0,6}(\d[\d.\- ]{5,14}\d)/i.exec(texto || '') || ['', ''])[1].replace(/\D/g, '');
+  const nombre = (/^\s*\*?(?:nombre(?: y apellido)?|apellido y nombre|infractor|raz[oó]n social|titular)\*?\s*:\s*([^\n,;]+)/im.exec(texto || '') || ['', ''])[1]
+    .replace(/\s*\b(?:dni|cuit|cuil|documento)\b.*$/i, '').replace(/\*/g, '').trim();
+  const infractor = { nombre: /^(nn|no|sin|no se)\b/i.test(nombre) ? '' : nombre, documento: [7, 8, 11].includes(dni.length) ? dni : '' };
+  const conexion = si(/clandestin|enganchad|colgad[oa] de la luz/) ? 'Clandestina' : si(/(?:toma|puesta|descarga) a tierra/) ? 'Toma a tierra'
+    : si(/(?:no (?:posee|tiene)|sin) (?:la |ninguna )?conexion/) ? 'No posee' : '';
+  return { acciones: a, extra, infractor, conexion };
+}
+
+// Acta de secuestro: si lo secuestrado es solo comida o bebida, y el texto legal ("Speech") según lo encontrado.
+function actaDeTexto(texto, tipo, sub) {
+  if (tipo !== 'Secuestro') return null;
+  const s = sinAcentos(texto || '');
+  const comida = /\b(alimentos?|comidas?|bebidas?|gaseosas?|cervezas?|aguas?|jugos?|helados?|panchos?|hamburguesas?|choripan(?:es)?|chori|empanadas?|sandwich(?:es|s)?|frutas?|verduras?|facturas|tortas?|golosinas|garrapinadas?|pochoclos?)\b/.test(s);
+  const otros = /\b(ropa|indumentaria|remeras?|zapatillas|camisetas?|gorras?|medias|lentes|anteojos|juguetes?|bijouterie|accesorios|bolsos?|carteras?|celulares?|fundas?|cargadores?|electronic\w*|perfumes?|libros?|plantas|globos?|banderas?|mantas?|carros?|carrito|parrillas?|garrafas?|mesas?|gazebos?|conservadoras?|heladeras?|varios)\b/.test(s);
+  const puesto = ['PARRILLA', 'PUESTO SIN PERMISO', 'PUESTO CON PERMISO', 'FOOD TRUCK', 'CARRO CARTONERO', 'COMERCIO'].includes(sub);
+  return { alimentos: comida && !otros, dudoso: !comida && !otros, speech: !sub ? '' : puesto ? 'ocupacion' : 'venta' };
+}
+
 // Lo que el formulario pide y el chat puede traer: observaciones, policía e inspector.
 // Solo se toma lo que el texto dice; la fuerza policial, solo si la nombra (DIR, DOUC, Barrial, Comunal).
 function extrasDeTexto(texto, direcciones) {
@@ -543,9 +591,13 @@ function prepararFila(rep, cfg) {
   const subclasif = soloDireccion && d.tipo === 'No secuestro'
     ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')
     : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : 'Relevamiento sin incidencia')
-    : d.clasif === 'Relevamiento' ? (subRelevamiento(rep.texto) || 'SIN INCIDENCIAS') : '';
+    : d.clasif === 'Relevamiento' ? (subRelevamiento(rep.texto) || 'SIN INCIDENCIAS')
+    // Secuestro: lo encontrado, para "¿Qué encontré?" (no puede ser SIN INCIDENCIAS).
+    : d.tipo === 'Secuestro' && !esEvento ? subRelevamiento(String(rep.texto || '').replace(/sin incidencias?/gi, ' ')) : '';
 
   const extras = extrasDeTexto(rep.texto, [d.direccion, dirOriginal, direccion]);
+  Object.assign(extras, accionesDeTexto(rep.texto), { acta: actaDeTexto(rep.texto, d.tipo, subclasif) });
+  if (d.tipo === 'Secuestro' && !esEvento && !subclasif) notas.push('SISEP: el chat no dice qué se encontró; elegilo en "Qué encontré"');
   // Inspector: si el texto no lo dice, quien mandó el mensaje. Un teléfono sin agendar no es un nombre.
   if (!extras.inspector) {
     const quien = String(rep.remitente || '').replace(RE_INVIS, '').replace(/^~\s*/, '').trim();

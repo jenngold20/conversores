@@ -484,9 +484,9 @@
     return { salida, fallos };
   }
 
-  // Filas del JSON de SISEP: relevamientos y eventos (secuestros y actas se cargan a mano).
+  // Filas del JSON de SISEP: relevamientos, eventos, reclamos y secuestros (las actas de intimación se cargan a mano).
   function filasSisep() {
-    return filas.filter((f) => f.incluir && (f.tipo === 'No secuestro' || f.tipo === 'Reclamo'));
+    return filas.filter((f) => f.incluir && (f.tipo === 'No secuestro' || f.tipo === 'Reclamo' || (f.tipo === 'Secuestro' && esVenta())));
   }
 
   // Normalización de Urbetrack (nombres, Av., tipeos, intersecciones) aplicada al procesar y al editar.
@@ -534,9 +534,9 @@
         <td><span class="fotos${(f.fotos || []).length ? '' : ' cero'}">${(f.fotos || []).length}</span></td>
       </tr>`;
       }
-      const subs = f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
+      const subs = f.tipo === 'Secuestro' && esVenta() ? VNA.SUB_RELEVAMIENTO.filter((t) => t !== 'SIN INCIDENCIAS') : f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...(!f.incluir && f.observacion ? [`<div class="err">${esc(f.observacion)}</div>`] : []), ...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
-      const manual = f.tipo && f.tipo !== 'No secuestro' && f.tipo !== 'Reclamo' ?`<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
+      const manual = f.tipo && f.tipo !== 'No secuestro' && f.tipo !== 'Reclamo' && !(f.tipo === 'Secuestro' && esVenta()) ?`<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
       return `<tr class="r-${claseDe(f)}${visible(f) ? '' : ' oculta'}" data-i="${i}">
         <td class="num">${f.id}</td>
         <td><input type="checkbox" data-k="incluir" ${f.incluir ? 'checked' : ''}></td>
