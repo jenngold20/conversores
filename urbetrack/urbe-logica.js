@@ -461,6 +461,8 @@
     let zona = hayZona ? zonaOf(cap[1]) : '';
     // Cafecito es un evento: un relevamiento ahí sale como Evento – Relevamiento – Sin incidencias.
     if (sinAcentos(zona) === 'cafecito' && tipo === 'Relevamiento') tipo = 'Evento';
+    // Maratones: un relevamiento en un chat de maratones sale como Evento – Relevamiento – Sin incidencias.
+    if (tipoArchivo === 'maraton' && tipo === 'Relevamiento') tipo = 'Evento';
     const cambios = [];
     let i = hayZona ? 2 : 1;
     let direccion = '';

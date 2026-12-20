@@ -503,11 +503,12 @@
   $('procesar').addEventListener('click', async () => {
     if (!archivo) return;
     texto = await archivo.text();
-    // Detectar si es futbol, evento u otro tipo por el nombre del archivo
+    // Detectar si es futbol, evento, maraton u otro tipo por el nombre del archivo
     const nombreArchivo = archivo.name.toLowerCase();
     tipoArchivo = null;
     if (/futbol/.test(nombreArchivo)) tipoArchivo = 'futbol';
     else if (/evento/.test(nombreArchivo)) tipoArchivo = 'evento';
+    else if (/maraton/.test(nombreArchivo)) tipoArchivo = 'maraton';
     resultado = engine.transformar(texto, tipoArchivo);
     let aviso = null;
     if ($('usig').checked) {
