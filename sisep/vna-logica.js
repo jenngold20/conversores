@@ -718,6 +718,7 @@ function completar(f, nombresFotos) {
 // cfg: { operativo, subnivel, zona, ventanaMin, dmy, reglas, alturaAjuste }
 // nombresFotos: Set en minúsculas (opcional)
 function convertir(texto, cfg, nombresFotos) {
+  const textoChat = texto;
   if ((root.CALLES_COMPARTIDAS || {}).textoSectores) texto = root.CALLES_COMPARTIDAS.textoSectores(texto);
   const c = Object.assign({ operativo: 'Venta ilegal', subnivel: 'Polígono', zona: '', ventanaMin: 5, dmy: true,
     reglas: true, alturaAjuste: true }, cfg || {});
@@ -727,6 +728,13 @@ function convertir(texto, cfg, nombresFotos) {
     f.id = i + 1;
     return f;
   });
+  // Chat con sectores: el JSON lleva el mensaje tal como se escribió. El script de SISEP reconoce por ese texto lo que ya cargó.
+  if (texto !== textoChat) {
+    const original = new Map();
+    for (const m of leerMensajes(textoChat, c.dmy)) { const [archivo, pie] = separarAdjunto(m.texto); if (archivo && pie) original.set(archivo, pie.replace(RE_EDITADO, '').trim()); }
+    const parque = root.CALLES_COMPARTIDAS.textoParque3F || ((t) => t);
+    for (const f of filas) { const o = original.get(f.fotos[0]); if (o && /sector/i.test(o)) f.textoOriginal = parque(o); }
+  }
   // Reclamo sin dirección: la del pedido con el mismo número, si está en el chat.
   for (const f of filas.filter((x) => x.reclamo && !x.direccion && x.reclamo.expediente)) {
     const p = filas.find((x) => x !== f && x.reclamo && x.direccion && x.reclamo.expediente === f.reclamo.expediente);
@@ -785,7 +793,7 @@ function filasAJson(filas, chat) {
       observacion: f.observacion, operativo: f.operativo, subnivel: f.subnivel, turno: f.turno || '',
       zona: f.zona, zonaOtro: f.zona === 'Otros' ? f.zonaOtro || '' : '', tipo: f.tipo, clasif: f.clasif, subclasif: encontradoParaJson(f), acta: f.acta,
       articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
-      remitente: f.remitente, texto: f.texto, reclamo: f.reclamo || null,
+      remitente: f.remitente, texto: f.textoOriginal || f.texto, reclamo: f.reclamo || null,
       // Altura más cercana cuando la dirección es un cruce (SISEP puede no encontrarlo).
       direccionAlt: / y /i.test(f.direccion || '') ? (((root.CALLES_COMPARTIDAS || {}).alturaDeCruce || (() => ''))(f.direccion) || f.direccionAlt || '') : '',
       extras: extrasParaJson(f),
