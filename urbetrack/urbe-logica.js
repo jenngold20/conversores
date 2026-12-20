@@ -100,7 +100,7 @@
   // Solo estas llevan "Av." delante. Las demás se escriben sin "Av".
   // "Sarmiento" lleva "Av." solo en Cerviño/rural (en Once es la calle Sarmiento sin "Av").
   const AVENIDAS = ['Pueyrredón', 'Iraola', 'Infanta Isabel', 'Corrientes','Castañares','Lincoln','Avellaneda', 'Rivadavia', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Brasil', 'Alvear', '9 de Julio', 'Figueroa Alcorta', 'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Eva Perón',
-    'Córdoba', 'Santa Fe', 'Cabildo', 'Coronel Díaz', 'Scalabrini Ortiz', 'Niceto Vega', 'Juan B Justo', 'Luis María Campos', 'Federico Lacroze', 'Crámer', 'Casares', 'Adolfo Berro'];
+    'Córdoba', 'Santa Fe', 'Cabildo', 'Coronel Díaz', 'Scalabrini Ortiz', 'Niceto Vega', 'Juan B Justo', 'Luis María Campos', 'Federico Lacroze', 'Crámer', 'Casares', 'Adolfo Berro', 'Alte. Brown'];
   const esSarmientoAv = (zona) => /cervi|rural|palermo/i.test(zona || '');
   const CONECTORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
 
