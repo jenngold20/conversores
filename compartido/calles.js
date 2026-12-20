@@ -99,6 +99,8 @@
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
     // re: patrón sobre la dirección (ya limpia). to: texto que la reemplaza.
     correcciones: [
+      // Altura 0 no existe: se carga como 20, en cualquier calle.
+      { zona: '*', re: /^(.*[^\d\s])\s+(?:al\s+)?0+$/i, fn: (m) => m[1].replace(/\s+al$/i, '') + ' 20', nota: 'altura 0 → 20' },
       // Hay dos Sarmiento: "Av. Sarmiento" en Cerviño, Rural y Palermo; "Sarmiento" solo en Once y el resto.
       { zona: '*', re: /^(av\.?\s*)?sarmiento\s*2600$/i, to: 'Sarmiento 2601', toAv: 'Av Sarmiento 2601',
         zonasConAv: /cervi|rural|palermo/i, nota: 'Sarmiento 2600 → 2601 (confirmado)' },
