@@ -527,6 +527,7 @@ function infractorDeReclamo(texto) {
 
 // Arma la fila a partir de un reporte. cfg: { operativo, subnivel, zona, reglas, alturaAjuste }
 function prepararFila(rep, cfg) {
+  if ((root.CALLES_COMPARTIDAS || {}).textoParque3F) rep = Object.assign({}, rep, { texto: root.CALLES_COMPARTIDAS.textoParque3F(rep.texto) });
   const tieneFotos = rep.fotos.length > 0;
   const d = clasificar(rep.texto, tieneFotos);
   if (rep.acta) {
@@ -608,12 +609,15 @@ function prepararFila(rep, cfg) {
   }
 
   // Una dirección tiene que tener altura o cruce (" y "). Si no, el texto no es dirección.
-  if (direccion && !/\d/.test(direccion) && !/\s+y\s+/i.test(direccion)) { notas.push(`no es una dirección: "${direccion}"`); direccion = ''; }
+  if (direccion && (/^\d+$/.test(direccion) || (!/\d/.test(direccion) && !/\s+y\s+/i.test(direccion)))) { notas.push(`no es una dirección: "${direccion}"`); direccion = ''; }
   // Sin zona en el perfil (Patrulla) y sin dirección: si el texto nombra un parque, la dirección por defecto de ese parque.
   // Si no se sabe el parque, queda sin dirección y no se carga.
-  if (!direccion && !zona && !avisoDir && !sacar && d.tipo !== 'Secuestro' && d.tipo !== 'Reclamo') {
+  // Parque 3 de Febrero: con foto se carga siempre, aunque el chat nombre un lugar del parque ("Rosedal", "Lago") o traiga una frase.
+  const en3F = tieneFotos && (sinAcentos(zona || '') === 'parque 3 de febrero' ? !!d.tipo || /parque 3 de febrero/i.test(rep.texto || '')
+    : !zona && /parque 3 de febrero/i.test(rep.texto || ''));
+  if (!direccion && (en3F || (!zona && !avisoDir)) && !sacar && d.tipo !== 'Secuestro' && d.tipo !== 'Reclamo') {
     const mapa = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
-    const t = sinAcentos(rep.texto || '');
+    const t = sinAcentos(en3F ? 'Parque 3 de Febrero' : rep.texto || '');
     const parque = Object.keys(mapa).filter((z) => /^(?:parque\s|plaza arenales$)/i.test(z) && t.includes(sinAcentos(z)))
       .sort((a, b) => b.length - a.length)[0];
     if (parque) {

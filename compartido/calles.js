@@ -120,6 +120,17 @@
   const esCalleZona = (zona, resto) => /^(?:florida|avellaneda)$/i.test(String(zona || '').trim())
     && /^(?:\d{1,5}(?!\w)(?!\s+de\s+[a-z])|y\s+[a-záéíóúñ]|esq)/i.test(String(resto || '').trim());
 
+  // Parque 3 de Febrero escrito como sea ("3 de febrero", "Pque. 3 de Febrero", "Tres de Febrero"): queda con su nombre
+  // completo y en su propia línea. Con altura o cruce ("3 de Febrero 2100", "3 de Febrero y Juramento") es la calle: no se toca.
+  const RE_PARQUE_3F = /(^|[\s,;.:(-])(?:(?:parque|pque|pqe|pq)\.?\s+)?(?:3|tres)\s+de\s+febrero\b(?!\s*(?:al\s+|n[°º]\s*)?\d)(?!\s+(?:y|e|esq\S*|esquina|entre|de|del)\s)/gi;
+  function textoParque3F(texto) {
+    return String(texto || '').split('\n').map((l) => {
+      const s = l.replace(RE_PARQUE_3F, (m, antes, pos) => (/\b(?:y|e|esq\.?|esquina|calle|av\.?|avenida)$/i.test(l.slice(0, pos).trim()) ? m : antes + 'Parque 3 de Febrero'));
+      return s.replace(/^(\s*\*?(?:relevamiento|secuestro|disu[a-záéíóú]*n|hoja de ruta|punto cr[oó]nico|acta de intimaci[oó]n))\*?[\s,.;:-]+(?=Parque 3 de Febrero\b)/i, '$1\n')
+        .replace(/^(Parque 3 de Febrero)\b[\s,.;:-]+(?!(?:y|e|esq\S*|esquina|entre)\s)(?=\S)/im, '$1\n');
+    }).join('\n');
+  }
+
   // Pedido de reclamo reenviado, sin la palabra "Reclamo" adelante: "S01234567/26 LLERENA 3150".
   // Devuelve { numero, direccion } o null.
   function pedidoDeReclamo(texto) {
@@ -138,6 +149,7 @@
     sinComisaria,
     lineasCalleZona,
     esCalleZona,
+    textoParque3F,
     pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,
     alturaDeCruce: (d) => ALTURA_DE_CRUCE[claveCruce(d)] || '',
@@ -157,7 +169,7 @@
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
     ],
-    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i,
+    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i, /^(?:av\.?\s+)?infanta isabel 400$/i,
       /^(?:av\.?\s+)?guzm[aá]n\s+(?:al\s+)?400$/i],
     // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
     esAviso: function (t) {
