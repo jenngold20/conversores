@@ -368,14 +368,16 @@ function accionesDeTexto(texto) {
   const si = (re) => re.test(s);
   const a = { disuasion: false, desalojo: false, derivado: null, sinAccion: null, noSePudo: null };
   a.desalojo = si(/\bdesaloj/) && !si(/\b(sin|no hubo|no se realiz\w*) desaloj/);
-  a.disuasion = si(/\bdisua[ds]/) || si(/\b(?:acceden?|empiezan?|comienzan?|proceden?) a (?:levantar|retirar|guardar|irse)/)
+  // "No se pudo disuadir" no es una disuasión: es "No se pudo actuar".
+  const disuasionNegada = si(/\b(?:sin|no hubo|no se realiz\w*|no se (?:pudo|puede|logr\w*)|no (?:pudimos|podemos|logramos)) disua/);
+  a.disuasion = (si(/\bdisua[dsc]/) && !disuasionNegada) || si(/\b(?:acceden?|empiezan?|comienzan?|proceden?) a (?:levantar|retirar|guardar|irse)/)
     || (si(/\bse (?:retiran?|retiraron|retiro|van|fueron|dan a la fuga|dieron a la fuga)\b/) && !si(/\bno se (?:retira|van|quiere)/));
   if (si(/\bderiv(?:e|o|a|amos|an|ado|ada|aron)\b/)) {
     const destinos = [[/\bferias?\b/, 'Ferias'], [/\bhigiene\b/, 'Higiene'], [/\bordenamiento\b/, 'Ordenamiento'], [/\bgoiep\b/, 'GOIEP'],
       [/\btransito\b/, 'Tránsito'], [/\blogistica\b/, 'Logística'], [/fuera de operatoria/, 'Fuera de operatoria']];
     a.derivado = { a: (destinos.find(([re]) => si(re)) || [])[1] || '' };
   }
-  if (si(/\bno (?:se pudo|se puede|pudimos|podemos) (?:actuar|proceder|intervenir|realizar|avanzar|trabajar)|\bpor falta de (?:apoyo|personal|policia)/)) {
+  if (si(/\bno (?:se pudo|se puede|se pudieron|se logr\w*|pudimos|podemos|logramos)\b(?! (?:identificar|constatar|ubicar|visualizar|ver|fotografiar|sacar|tomar|contactar|comunicar|establecer))|\bimposible (?:actuar|proceder|intervenir|realizar)|\bpor falta de (?:apoyo|personal|policia)/)) {
     a.noSePudo = { motivo: si(/falta de (?:apoyo|personal|policia)|sin (?:apoyo|personal|presencia) (?:de )?(?:la )?polici/) ? 'Falta apoyo policial'
       : si(/entorpec|terceros/) ? 'Terceros entorpecen el procedimiento' : '' };
   }
@@ -662,6 +664,11 @@ function prepararFila(rep, cfg) {
 
   const extras = extrasDeTexto(rep.texto, [d.direccion, dirOriginal, direccion]);
   Object.assign(extras, accionesDeTexto(rep.texto), { acta: actaDeTexto(rep.texto, d.tipo, subclasif) });
+  // "¿Qué hice?": si el texto no lo dice, Control sin acción (en secuestros y actas lo hecho es el acta).
+  const ac = extras.acciones;
+  if (d.tipo !== 'Secuestro' && d.tipo !== 'Acta de intimación' && !ac.disuasion && !ac.desalojo && !ac.derivado && !ac.noSePudo && !ac.sinAccion) {
+    ac.sinAccion = { expediente: '' };
+  }
   if ((d.tipo === 'Secuestro' || d.tipo === 'Acta de intimación') && !subRelevamiento(String(rep.texto || '').replace(/sin incidencias?/gi, ' '))) {
     notas.push(`el chat no dice qué se encontró: se puso ${subclasif}`);
   }
@@ -790,7 +797,7 @@ function encontradoParaJson(f) {
 }
 function extrasParaJson(f) {
   if (!f.extras || !esDisuasionEvento(f)) return f.extras || null;
-  return Object.assign({}, f.extras, { acciones: Object.assign({}, f.extras.acciones, { disuasion: true }) });
+  return Object.assign({}, f.extras, { acciones: Object.assign({}, f.extras.acciones, { disuasion: true, sinAccion: null }) });
 }
 
 // JSON que lee el script de Tampermonkey (schema vna-filas-v2). Solo filas incluir=true.
