@@ -286,6 +286,9 @@
       { zona: 'San Telmo', re: /plaza dorrego/i, to: 'Defensa 1080', nota: 'Plaza Dorrego → Defensa 1080' },
       // Figueroa Alcorta 2000 no existe en el callejero: se carga como 2001.
       { zona: '*', re: /^(av\.?\s*)?(pres\.?\s*)?fig(ueroa|\.)?\s*\.?\s*alcorta\s+2000$/i, to: 'Av Figueroa Alcorta 2001', nota: 'Figueroa Alcorta 2000 → 2001' },
+      // Figueroa Alcorta escrita como sea ("Fig Alcorta", "Av F. Alcorta", "Pte. Figueroa Alcorta", "Alcorta"): siempre "Av Figueroa Alcorta".
+      { zona: '*', re: /^(?:av(?:da|enida)?\.?\s*)?(?:(?:pres(?:idente)?|pte)\.?\s*)?(?:(?:fig(?:ueroa|eroa)?|f)\.?\s*)?alcorta\s+(?:al\s+)?(\d{1,5}[a-z]?)$/i,
+        fn: (m) => 'Av Figueroa Alcorta ' + m[1], nota: 'Figueroa Alcorta normalizada' },
       // Cruces de Palermo que no existen en el callejero: la altura que corresponde a ese lugar.
       { zona: '*', re: /^(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?sarmiento\s+y\s+(?:av\.?\s*)?santa\s+fe$|^(?:av\.?\s*)?santa\s+fe\s+y\s+(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?sarmiento$/i,
         to: 'Av Santa Fe 4151', nota: 'Sarmiento y Santa Fe no existe en el callejero → Santa Fe 4151 (Plaza Italia)' },

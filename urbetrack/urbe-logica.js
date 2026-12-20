@@ -127,6 +127,8 @@
   Object.entries({ 'pres jeronimo salguero': 'Jerónimo Salguero', 'salguero': 'Jerónimo Salguero', 'pres figueroa alcorta': 'Figueroa Alcorta', 'presidente figueroa alcorta': 'Figueroa Alcorta',
     'gral las heras': 'Las Heras', 'general las heras': 'Las Heras', 'del libertador': 'Libertador', 'raul scalabrini ortiz': 'Scalabrini Ortiz', 'gral sarmiento': 'Sarmiento', 'general sarmiento': 'Sarmiento',
   }).forEach(([k, v]) => CALLE_CLAVE.set(k, v));
+  // Figueroa Alcorta abreviada (en cruces; con altura la regla compartida la deja como "Av Figueroa Alcorta")
+  ['alcorta', 'fig alcorta', 'f alcorta', 'pte figueroa alcorta', 'pte fig alcorta'].forEach((k) => CALLE_CLAVE.set(k, 'Figueroa Alcorta'));
   CALLE_CLAVE.set('new york', 'Nueva York'); // Plaza Arenales
   CALLE_CLAVE.set('alma fuerte', 'Almafuerte'); // se escribe todo junto
   CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
