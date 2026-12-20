@@ -289,6 +289,9 @@
       // Figueroa Alcorta escrita como sea ("Fig Alcorta", "Av F. Alcorta", "Pte. Figueroa Alcorta", "Alcorta"): siempre "Av Figueroa Alcorta".
       { zona: '*', re: /^(?:av(?:da|enida)?\.?\s*)?(?:(?:pres(?:idente)?|pte)\.?\s*)?(?:(?:fig(?:ueroa|eroa)?|f)\.?\s*)?alcorta\s+(?:al\s+)?(\d{1,5}[a-z]?)$/i,
         fn: (m) => 'Av Figueroa Alcorta ' + m[1], nota: 'Figueroa Alcorta normalizada' },
+      // Almirante Brown (La Boca) escrita como sea ("Almirante 120", "Alte. Brown", "Brown"): el buscador de SISEP no encuentra "Almirante" solo.
+      { zona: '*', re: /^(?:av(?:da|enida)?\.?\s*)?(?:(?:almirante|almte|alte)\.?\s*(?:brown)?|brown)\s+(?:al\s+)?(\d{1,5}[a-z]?)$/i,
+        fn: (m) => 'Av Almirante Brown ' + m[1], nota: 'Almirante Brown normalizada' },
       // Cruces de Palermo que no existen en el callejero: la altura que corresponde a ese lugar.
       { zona: '*', re: /^(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?sarmiento\s+y\s+(?:av\.?\s*)?santa\s+fe$|^(?:av\.?\s*)?santa\s+fe\s+y\s+(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?sarmiento$/i,
         to: 'Av Santa Fe 4151', nota: 'Sarmiento y Santa Fe no existe en el callejero → Santa Fe 4151 (Plaza Italia)' },
