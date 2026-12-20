@@ -61,6 +61,10 @@ const RE_RUIDO = /^<?(multimedia omitido|media omitted|mensaje eliminado|this me
 const RE_EDITADO = /\s*<Se editó este mensaje\.?>/i;
 const RE_ACTA = /\bAS\s?:?\s?(\d{5,})\b/i;
 const RE_ACTA_SUELTA = /\bacta\s+(?:de\s+)?secuestro:?\s*(\d{5,})\b/i;
+// Acta de intimación: "AI 12345", "ai: 12345", "A/I 12345", "acta de intimación 12345".
+const RE_INTIM = /\b(?:a\s?\/\s?i|ai|(?:acta\s+(?:de\s+)?)?intimaci[oó]n)\s*(?:n[º°]|nro\.?|n[uú]mero)?\s*[:\/#-]?\s*(\d{4,})\b/i;
+// Escrita sola, sin número: "Acta de intimación", "Intimación", "AI".
+const RE_INTIM_SOLA = /^\s*(?:(?:acta\s+(?:de\s+)?)?intimaci[oó]n|a\s?\/\s?i|ai)\b\s*[:.,-]?\s*/i;
 const RE_SIN_INC = /sin\s+inc\w*/i;
 const RE_EXPLICATIVO = /secuest|dep[oó]sito|descarg/i;
 const RE_DIR_NUM = /\d|^(av\.?|avenida|calle)\s/i;
@@ -179,7 +183,12 @@ function direccionDeTexto(linea) {
 
 function clasificar(texto, conFotos) {
   const d = { tipo: '', clasif: '', direccion: '', observacion: '', acta: '', articulos: '', bultos: '' };
-  const limpio = texto.replace(RE_EDITADO, '').trim();
+  let limpio = texto.replace(RE_EDITADO, '').trim();
+  // Intimación: se saca el acta del texto para que no se confunda con la dirección.
+  const intim = RE_INTIM.exec(limpio);
+  const intimSola = !intim && RE_INTIM_SOLA.test(limpio);
+  if (intim) limpio = limpio.replace(new RegExp(RE_INTIM.source, 'gi'), ' ');
+  if (intim || intimSola) limpio = limpio.replace(RE_INTIM_SOLA, '').trim();
   const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, '')).filter(Boolean);
   const esActa = (l) => RE_ACTA.test(l) || RE_ACTA_SUELTA.test(l);
 
@@ -244,6 +253,7 @@ function clasificar(texto, conFotos) {
     const parte = d.direccion.split(/\s+[-–]\s+/).find((x) => /\d/.test(x) || /\s+y\s+/i.test(x));
     if (parte) d.direccion = parte;
   }
+  if ((intim || intimSola) && d.tipo !== 'Secuestro') { d.tipo = 'Acta de intimación'; d.clasif = ''; if (intim) d.acta = 'AI' + intim[1]; }
   d.direccion = limpiarComentario(d.direccion);
   // Rango de alturas ("Azcuénaga 200-300"): se toma el primer número y se le suma uno.
   d.direccion = d.direccion.replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1));
@@ -277,7 +287,7 @@ function agrupar(mensajes, ventanaMin) {
     if (archivo === null) {
       if (RE_RUIDO.test(pie)) continue;
       const texto = pie.replace(RE_EDITADO, '').trim();
-      if ((RE_ACTA.test(texto) || RE_ACTA_SUELTA.test(texto)) && enVentana) { ab.rep.texto += '\n' + texto; continue; }
+      if ((RE_ACTA.test(texto) || RE_ACTA_SUELTA.test(texto) || RE_INTIM.test(texto)) && enVentana) { ab.rep.texto += '\n' + texto; continue; }
       if (enVentana && !ab.cerrado && ab.rep.texto === '' && ab.rep.fotos.length > 0) {
         ab.rep.texto = texto; ab.cerrado = true; continue;
       }
@@ -303,6 +313,7 @@ function actas(texto) {
   const encontradas = [];
   for (const m of texto.matchAll(new RegExp(RE_ACTA.source, 'gi'))) encontradas.push([m.index, 'AS' + m[1]]);
   for (const m of texto.matchAll(new RegExp(RE_ACTA_SUELTA.source, 'gi'))) encontradas.push([m.index, 'AS' + m[1]]);
+  for (const m of texto.matchAll(new RegExp(RE_INTIM.source, 'gi'))) encontradas.push([m.index, 'AI' + m[1]]);
   return [...new Set(encontradas.sort((x, y) => x[0] - y[0]).map((x) => x[1]))];
 }
 
@@ -383,8 +394,19 @@ function accionesDeTexto(texto) {
   return { acciones: a, extra, infractor, conexion };
 }
 
+// "¿Qué encontré?" de un acta. Si el chat no lo nombra, se deduce de lo secuestrado; si tampoco, vendedor ambulante.
+function encontradoDeActa(texto) {
+  const dicho = subRelevamiento(String(texto || '').replace(/sin incidencias?/gi, ' '));
+  if (dicho) return dicho;
+  const s = sinAcentos(texto || '');
+  if (/\b(ropa|indumentaria|remeras?|zapatillas|camisetas?|gorras?|medias|lentes|anteojos|juguetes?|bijouterie|carteras?|fundas?|perfumes?)\b/.test(s)) return 'MANTERO';
+  if (/\b(gazebos?|mesas?|tablones?|caballetes?|sombrillas?)\b/.test(s)) return 'PUESTO SIN PERMISO';
+  return 'VENDEDOR AMBULANTE';
+}
+
 // Acta de secuestro: si lo secuestrado es solo comida o bebida, y el texto legal ("Speech") según lo encontrado.
 function actaDeTexto(texto, tipo, sub) {
+  if (tipo === 'Acta de intimación') return { intimacion: true };
   if (tipo !== 'Secuestro') return null;
   const s = sinAcentos(texto || '');
   const comida = /\b(alimentos?|comidas?|bebidas?|gaseosas?|cervezas?|aguas?|jugos?|helados?|panchos?|hamburguesas?|choripan(?:es)?|chori|empanadas?|sandwich(?:es|s)?|frutas?|verduras?|facturas|tortas?|golosinas|garrapinadas?|pochoclos?)\b/.test(s);
@@ -502,8 +524,13 @@ function infractorDeReclamo(texto) {
 function prepararFila(rep, cfg) {
   const tieneFotos = rep.fotos.length > 0;
   const d = clasificar(rep.texto, tieneFotos);
-  if (rep.acta) d.acta = rep.acta;
+  if (rep.acta) {
+    d.acta = rep.acta;
+    if (/^AI/.test(rep.acta)) { d.tipo = 'Acta de intimación'; d.clasif = ''; } // mensaje con acta de secuestro y de intimación: una fila cada una
+  }
   const notas = [];
+  // "Punto crónico Monteagudo 100": el tipo escrito delante no es parte de la dirección.
+  d.direccion = String(d.direccion || '').replace(/^(?:punto\s+cr[oó]nico|hoja\s+de\s+ruta|patrulla|derivad[oa])\b[\s:.,-]*(?=\S*[a-záéíóúñ])/i, '');
   // Lo encontrado escrito al lado de la altura ("Ramos Mejía 1398 mantero") no es parte de la dirección.
   const pegado = d.direccion && d.direccion.match(/^(.*?\d+)\s*[,;.:]?\s+(?:(?:\d+|un|una|dos|tres)\s+)?((?:manteros?|parrillas?|puestos?|vendedor(?:es)?|food ?trucks?|artesan[oa]s?|comida artesanal|carros? cartoneros?|comercios?)\b.*)$/i);
   // Lo mismo con un food truck escrito de cualquier manera.
@@ -526,6 +553,11 @@ function prepararFila(rep, cfg) {
     const mapaReclamo = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
     const kz = Object.keys(mapaReclamo).find((z) => z.toLowerCase() === String(zonaReclamo || '').toLowerCase());
     if (kz) d.direccion = mapaReclamo[kz];
+    // Sin zona ni otra dirección: la del encabezado ("Reclamo S01234567/26 - PATRÓN 6289").
+    else {
+      const enc = /\/\d{2}[\s:.,-]+([a-záéíóúñ][^\d\n]*\s\d{1,5})\s*$/im.exec(String(rep.texto).trim().split('\n')[0]);
+      if (enc) d.direccion = enc[1].trim();
+    }
   }
 
   const op = cfg.operativo;
@@ -539,6 +571,9 @@ function prepararFila(rep, cfg) {
   // Disuasión sin dirección: no se carga, en cualquier zona.
   const sacar = !d.direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(rep.texto || ''));
   // Un aviso ("19:00 hs ...") no es una dirección: queda sin dirección y no se le pone la por defecto de la zona.
+  // Una frase larga con un horario ("realizamos un relevamiento de 12:00 a 13:00 hs...") es un relato, no un aviso.
+  const relato = !!d.tipo && d.direccion.split(/\s+/).length > 12;
+  if (relato) { notas.push('la frase con horario no es la dirección'); d.direccion = ''; }
   const avisoDir = !!d.direccion && !!((root.CALLES_COMPARTIDAS || {}).esAviso || (() => false))(d.direccion);
   if (avisoDir) notas.push(`no es una dirección (aviso): "${d.direccion}"`);
   let dir = avisoDir ? '' : d.direccion;
@@ -590,14 +625,17 @@ function prepararFila(rep, cfg) {
   if (!tieneFotos && (direccion || d.tipo)) observacion = observacion || 'Sin foto (obligatoria): no se carga';
   const subclasif = soloDireccion && d.tipo === 'No secuestro'
     ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')
-    : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : 'Relevamiento sin incidencia')
+    : d.clasif === 'Evento' ? (/\bdisua[sdc]|\bdisu[a-záéíóú]*n\b/i.test(rep.texto) ? 'Disuasión' : 'Relevamiento sin incidencia')
     : d.clasif === 'Relevamiento' ? (subRelevamiento(rep.texto) || 'SIN INCIDENCIAS')
     // Secuestro: lo encontrado, para "¿Qué encontré?" (no puede ser SIN INCIDENCIAS).
-    : d.tipo === 'Secuestro' && !esEvento ? subRelevamiento(String(rep.texto || '').replace(/sin incidencias?/gi, ' ')) : '';
+    : d.tipo === 'Secuestro' || d.tipo === 'Acta de intimación' ? encontradoDeActa(rep.texto) : '';
 
   const extras = extrasDeTexto(rep.texto, [d.direccion, dirOriginal, direccion]);
   Object.assign(extras, accionesDeTexto(rep.texto), { acta: actaDeTexto(rep.texto, d.tipo, subclasif) });
-  if (d.tipo === 'Secuestro' && !esEvento && !subclasif) notas.push('SISEP: el chat no dice qué se encontró; elegilo en "Qué encontré"');
+  if ((d.tipo === 'Secuestro' || d.tipo === 'Acta de intimación') && !subRelevamiento(String(rep.texto || '').replace(/sin incidencias?/gi, ' '))) {
+    notas.push(`el chat no dice qué se encontró: se puso ${subclasif}`);
+  }
+  if (d.tipo === 'Acta de intimación' && !d.acta) notas.push('intimación sin Nº de acta en el chat');
   // Inspector: si el texto no lo dice, quien mandó el mensaje. Un teléfono sin agendar no es un nombre.
   if (!extras.inspector) {
     const quien = String(rep.remitente || '').replace(RE_INVIS, '').replace(/^~\s*/, '').trim();
@@ -622,7 +660,7 @@ function validar(f, nombresFotos) {
   }
   if (lista && f.operativo !== 'Venta ilegal') {
     if (!f.zona) e.push('Falta el lugar del evento');
-    else if (f.zona === 'Otros') e.push('"Otros" necesita texto libre: cargar a mano');
+    else if (f.zona === 'Otros' && !f.zonaOtro) e.push('"Otros": falta escribir dónde se realiza el operativo');
     else if (!lista.includes(f.zona)) e.push(`Lugar inválido: "${f.zona}"`);
   }
   if (!TIPOS.includes(f.tipo)) e.push('Tipo de procedimiento inválido');
@@ -671,7 +709,7 @@ function convertir(texto, cfg, nombresFotos) {
   const vistas = new Set();
   for (const f of filas) {
     completar(f, nombresFotos);
-    if (f.tipo === 'Secuestro' && f.acta && f.incluir) {
+    if ((f.tipo === 'Secuestro' || f.tipo === 'Acta de intimación') && f.acta && f.incluir) {
       if (vistas.has(f.acta)) { f.incluir = false; f.errores.push('Acta repetida en el chat'); }
       else vistas.add(f.acta);
     }
@@ -692,6 +730,19 @@ function fechaLocalISO(dt) {
   return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}T${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:00`;
 }
 
+// Disuasión en evento o partido: en SISEP es una acción ("¿Qué hice?"), y "¿Qué encontré?" es el infractor.
+// Si el chat no lo nombra, MANTERO, igual que en Urbetrack.
+const esDisuasionEvento = (f) => f.tipo === 'No secuestro' && f.clasif === 'Evento' && f.subclasif === 'Disuasión';
+function encontradoParaJson(f) {
+  if (!esDisuasionEvento(f)) return f.subclasif || '';
+  const s = subRelevamiento(String(f.texto || '').replace(/sin incidencias?/gi, ' '));
+  return s || 'MANTERO';
+}
+function extrasParaJson(f) {
+  if (!f.extras || !esDisuasionEvento(f)) return f.extras || null;
+  return Object.assign({}, f.extras, { acciones: Object.assign({}, f.extras.acciones, { disuasion: true }) });
+}
+
 // JSON que lee el script de Tampermonkey (schema vna-filas-v2). Solo filas incluir=true.
 function filasAJson(filas, chat) {
   return {
@@ -701,18 +752,18 @@ function filasAJson(filas, chat) {
     filas: filas.map((f) => ({
       id: f.id, incluir: !!f.incluir, fecha: fechaLocalISO(f.fecha), direccion: f.direccion,
       observacion: f.observacion, operativo: f.operativo, subnivel: f.subnivel, turno: f.turno || '',
-      zona: f.zona, tipo: f.tipo, clasif: f.clasif, subclasif: f.subclasif || '', acta: f.acta,
+      zona: f.zona, zonaOtro: f.zona === 'Otros' ? f.zonaOtro || '' : '', tipo: f.tipo, clasif: f.clasif, subclasif: encontradoParaJson(f), acta: f.acta,
       articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
       remitente: f.remitente, texto: f.texto, reclamo: f.reclamo || null,
       // Altura más cercana cuando la dirección es un cruce (SISEP puede no encontrarlo).
       direccionAlt: / y /i.test(f.direccion || '') ? (((root.CALLES_COMPARTIDAS || {}).alturaDeCruce || (() => ''))(f.direccion) || f.direccionAlt || '') : '',
-      extras: f.extras || null,
+      extras: extrasParaJson(f),
     })),
   };
 }
 
 const API = { POLIGONOS, EVENTO, PARTIDO, ZONAS_POR_OPERATIVO, TIPOS, SUB_RELEVAMIENTO, SUB_EVENTO, REGLAS_CALLE,
-  convertir, validar, completar, filasAJson, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
+  convertir, validar, completar, filasAJson, encontradoDeActa, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.VNA = API;
 })(typeof window !== 'undefined' ? window : globalThis);

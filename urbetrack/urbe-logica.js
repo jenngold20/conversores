@@ -70,7 +70,7 @@
 
   // ---------- Normalización de calles ----------
   // Nombres oficiales (sin acento, en minúscula) → forma correcta. Ampliable.
-  const CALLES = ['Avellaneda', 'Nazca', 'Bacacay', 'Campana', 'Cuenca', 'Argerich', 'Aranguren', 'Bogotá',
+  const CALLES = ['Avellaneda', 'Patrón', 'Nazca', 'Bacacay', 'Campana', 'Cuenca', 'Argerich', 'Aranguren', 'Bogotá',
     'Bahía Blanca', 'Concordia', 'Culpina', 'Emilio Lamarca', 'Emilio Mitre', 'Venancio Flores', 'Rivadavia', 'Florida',
     'Morón', 'Felipe Vallese', 'Helguera', 'Chilecito', 'Joaquín V González', 'Perette', 'Iraola', 'Infanta Isabel','San Nicolás', 'Fray Cayetano',
     'Yerbal', 'Cerrito', 'Corrientes', 'Junín', 'Lima', 'Garay', 'Arribeños', 'Bragado', 'Infanta Isabel',
