@@ -421,6 +421,12 @@
     // "Interior parque altura Mercedes 4000" → "Mercedes 4000"
     const conAltura = (root.CALLES_COMPARTIDAS || {}).lineaConAltura;
     if (conAltura) cap = cap.flatMap(conAltura).filter(Boolean);
+    // "Florida al 50" → "Florida 50" (la calle se llama como la zona)
+    if ((root.CALLES_COMPARTIDAS || {}).lineasCalleZona) cap = root.CALLES_COMPARTIDAS.lineasCalleZona(cap).flatMap((l) => {
+      // "Florida 50, mantero": la dirección en una línea y lo demás en otra
+      const m = /^((?:florida|avellaneda) \d{1,5})[\s,.;:-]+(?!y\s|de\s)([a-záéíóúñ\d].*)$/i.exec(l);
+      return m ? [m[1], m[2]] : [l];
+    });
     // Pedido de reclamo reenviado, sin la palabra "Reclamo": se lee el número y la dirección.
     const pedido = !cap.some((l) => tipoOf(l)) && (root.CALLES_COMPARTIDAS || {}).pedidoDeReclamo ? root.CALLES_COMPARTIDAS.pedidoDeReclamo(cap.join('\n')) : null;
     if (pedido) { numeroReclamo = pedido.numero; cap = ['Reclamo', pedido.direccion].filter(Boolean); }

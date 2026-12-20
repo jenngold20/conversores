@@ -135,6 +135,8 @@ function quitarZonaInicial(t) {
     const n = z.split(' ').length;
     if (w.length > n && sinAcentos(w.slice(0, n).join(' ')) === sinAcentos(z)) {
       const resto = w.slice(n).join(' ');
+      // "Florida 716 sin incidencias", "Florida y Lavalle": es la calle, no la zona.
+      if (((root.CALLES_COMPARTIDAS || {}).esCalleZona || (() => false))(z, resto)) return t;
       // Si lo que sigue es solo un número, la calle se llama como la zona ("Avellaneda 3101"): no se quita.
       if (/[a-záéíóúñ]/i.test(resto)) return resto;
     }
@@ -189,9 +191,9 @@ function clasificar(texto, conFotos) {
   const intimSola = !intim && RE_INTIM_SOLA.test(limpio);
   if (intim) limpio = limpio.replace(new RegExp(RE_INTIM.source, 'gi'), ' ');
   if (intim || intimSola) limpio = limpio.replace(RE_INTIM_SOLA, '').trim();
-  const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, ''))
+  const lineas = ((root.CALLES_COMPARTIDAS || {}).lineasCalleZona || ((x) => x))(limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, ''))
     .map((root.CALLES_COMPARTIDAS || {}).sinComisaria || ((l) => l)).filter(Boolean)
-    .flatMap((root.CALLES_COMPARTIDAS || {}).lineaConAltura || ((l) => [l])).filter(Boolean);
+    .flatMap((root.CALLES_COMPARTIDAS || {}).lineaConAltura || ((l) => [l])).filter(Boolean));
   const esActa = (l) => RE_ACTA.test(l) || RE_ACTA_SUELTA.test(l);
 
   if (lineas.length) {
@@ -207,6 +209,7 @@ function clasificar(texto, conFotos) {
       resto = primera.replace(/^relevamiento\b/i, '').trim();
     }
     if (resto !== null) {
+      if (esZona(resto.replace(/^[\s,.;:-]+/, ''))) resto = ''; // "Relevamiento Florida": es la zona, la dirección viene abajo
       if (resto) { const x = limpiarComentario(limpiarDireccion(resto)); if (x) d.direccion = x; }
       else {
         // Dirección en la línea siguiente: la primera con letras y números que no sea acta, comentario ni nombre de zona.
@@ -425,7 +428,7 @@ function extrasDeTexto(texto, direcciones) {
   const dirs = (direcciones || []).map(plano).filter(Boolean);
   const zonas = new Set([...POLIGONOS, ...Object.keys((root.CALLES_COMPARTIDAS || {}).sinDireccion || {})].map(plano));
   const lineas = [];
-  for (const cruda of limpio.split(/\n/)) {
+  for (const cruda of ((root.CALLES_COMPARTIDAS || {}).lineasCalleZona || ((x) => x))(limpio.split(/\n/))) {
     const l = ((root.CALLES_COMPARTIDAS || {}).sinComisaria || ((x) => x))(cruda.replace(/\*/g, '').trim());
     const p = plano(l);
     if (!p || zonas.has(p) || dirs.includes(p)) continue;

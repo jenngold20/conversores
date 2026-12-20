@@ -85,7 +85,7 @@
   // Dirección escrita con "altura" o desde el interior de un parque: "Interior parque altura Mercedes 4000" → "Mercedes 4000",
   // "Av Rivadavia altura 4000" → "Av Rivadavia 4000". Devuelve las líneas: la dirección y, si hay, lo que sigue.
   const LETRA = "[a-záéíóúüñ.']";
-  const RE_ALTURA_CALLE = new RegExp('\\baltura\\s+(?:del?\\s+)?(?:la\\s+)?(?:calle\\s+)?(?!m[aá]x|m[ií]n|aprox)(' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
+  const RE_ALTURA_CALLE = new RegExp('\\baltura\\s+(?:del?\\s+)?(?:la\\s+)?(?:calle\\s+)?(?!del?\\s+\\d|m[aá]x|m[ií]n|aprox)(' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
   const RE_CALLE_ALTURA = new RegExp('^(' + LETRA + '+(?:\\s+' + LETRA + '+){0,5}?)\\s+(?:a\\s+la\\s+)?altura\\s+(?:del?\\s+)?(\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
   const RE_INTERIOR = new RegExp('^(?:en\\s+)?(?:el\\s+)?interior\\s+(?:del?\\s+)?(?:la\\s+)?(?:parque|plaza)\\s+(?=' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5}$)', 'i');
   function lineaConAltura(linea) {
@@ -96,6 +96,29 @@
     if (m) return [m[1].replace(/^(?:en\s+)?(?:el\s+)?interior\s+(?:del?\s+)?(?:la\s+)?(?:parque|plaza)\s+/i, '') + ' ' + m[2], m[3]].filter(Boolean);
     return [s.replace(RE_INTERIOR, '')];
   }
+
+  // Calles que se llaman igual que una zona (Florida, Avellaneda): con un número o un cruce es la calle, no la zona.
+  // "Florida al 50", "Calle Florida N° 50", "Florida a la altura del 50", "Florida 50/100", "Florida del 50 al 100" → "Florida 50".
+  // Con el número en la línea de abajo ("Florida" + "al 550") se unen. "Florida 25 de Mayo 300" no se toca.
+  const RE_CALLE_ZONA = new RegExp('(?:\\b(?:la\\s+)?(?:calle|peatonal)\\s+)*\\b(florida|avellaneda)\\b(?:\\s*[.,:;]\\s*|\\s+)'
+    + '(?:(?:a\\s+la\\s+)?altura\\s+(?:del?\\s+|al\\s+)?|al\\s+|del\\s+|(?:n[°º]|nro\\.?|n[uú]mero)\\s*)?'
+    + '(\\d{1,5})(?![\\wáéíóúñ°º:])(?!\\s+de\\s+[a-z])(?:\\s*(?:\\/|\\by\\b|\\bal\\b)\\s*\\d{1,5}(?![\\w:]))?', 'i');
+  const RE_SOLO_CALLE_ZONA = /^(?:(?:calle|peatonal)\s+)?(?:florida|avellaneda)$/i;
+  function lineasCalleZona(lineas) {
+    const out = [];
+    for (let i = 0; i < lineas.length; i++) {
+      let l = String(lineas[i] || '').trim();
+      const sig = String(lineas[i + 1] || '').trim();
+      if (RE_SOLO_CALLE_ZONA.test(l) && /^(?:(?:a\s+la\s+)?altura\s+(?:del?\s+)?|al\s+|n[°º]\s*)?\d{2,4}$/i.test(sig)) { l += ' ' + sig; i++; }
+      // "Florida esq. Lavalle", "Florida entre Lavalle y Tucumán" → "Florida y Lavalle"
+      const cruce = /^(?:(?:calle|peatonal)\s+)?(florida|avellaneda)\s+(?:esq\.?|esquina|entre|e\/)\s*([a-záéíóúüñ][a-záéíóúüñ.'\s]*?)(?:\s+(?:y|e)\s+[a-záéíóúüñ.'\s]+)?$/i.exec(l);
+      out.push(cruce ? cruce[1] + ' y ' + cruce[2] : l.replace(RE_CALLE_ZONA, '$1 $2'));
+    }
+    return out;
+  }
+  // ¿Lo que sigue al nombre de la zona muestra que es la calle? ("Florida" + "716 sin incidencias", "Florida" + "y Lavalle").
+  const esCalleZona = (zona, resto) => /^(?:florida|avellaneda)$/i.test(String(zona || '').trim())
+    && /^(?:\d{1,5}(?!\w)(?!\s+de\s+[a-z])|y\s+[a-záéíóúñ]|esq)/i.test(String(resto || '').trim());
 
   // Pedido de reclamo reenviado, sin la palabra "Reclamo" adelante: "S01234567/26 LLERENA 3150".
   // Devuelve { numero, direccion } o null.
@@ -113,6 +136,8 @@
   const CALLES_COMPARTIDAS = {
     lineaConAltura,
     sinComisaria,
+    lineasCalleZona,
+    esCalleZona,
     pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,
     alturaDeCruce: (d) => ALTURA_DE_CRUCE[claveCruce(d)] || '',
