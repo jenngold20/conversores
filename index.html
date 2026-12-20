@@ -6,7 +6,7 @@
 <title>Herramientas de carga · GCBA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Caveat:wght@700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #f6f3fb;
@@ -83,6 +83,8 @@
     <p class="lede">Las dos trabajan con el mismo chat de WhatsApp y comparten las reglas de calles.</p>
   </header>
 
+  <div id="frase"></div>
+
   <div class="grid">
     <a class="card uni" href="unificado/index.html">
       <span class="icon" aria-hidden="true">
@@ -124,6 +126,7 @@
   <p class="note">Todo se procesa en tu navegador. Todas las herramientas usan <code>compartido/calles.js</code>, así que una corrección de calle vale para todas.</p>
 </main>
 
+<script src="compartido/frases.js"></script>
 <script>
 (function () {
   // Fotos de BTS desde Wikimedia Commons (API pública, sin clave). Solo JPEG; cada una muestra su licencia y su página original.

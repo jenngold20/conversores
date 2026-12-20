@@ -87,12 +87,21 @@
       if (innerWidth <= ancho && innerHeight <= alto) return;
       ancho = Math.max(ancho, innerWidth); alto = Math.max(alto, innerHeight);
       const paso = 125; let s = '';
+      // Los dibujos esquivan los textos del encabezado.
+      const textos = [...document.querySelectorAll('header h1, header p, header .chip, header .lede')].flatMap((el) => {
+        const rango = document.createRange(); rango.selectNodeContents(el); return [...rango.getClientRects()];
+      });
+      const tapa = (x, y, t) => textos.some((q) => x < q.right + 14 && x + t > q.left - 14 && y < q.bottom + 10 && y + t > q.top - 10);
       for (let y = 0; y < alto; y += paso) for (let x = 0; x < ancho; x += paso) {
-        s += dibujo(x + entre(0, 60), y + entre(0, 60), entre(26, 52), .8);
+        for (let intento = 0; intento < 6; intento++) {
+          const dx = x + entre(0, 60), dy = y + entre(0, 60), tam = entre(26, 52);
+          if (tapa(dx, dy, tam)) continue;
+          s += dibujo(dx, dy, tam, .8); break;
+        }
       }
       capa.innerHTML = svg('tiza-fondo', ancho, alto, s);
     };
-    pintar();
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(pintar);
     let espera;
     addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(pintar, 200); });
   }
