@@ -71,6 +71,17 @@
   const RE_FOOD_TRUCK = new RegExp('\\bf(?:o{1,3}|u{1,2}|ou)[dt]s?[\\s._/-]*t(?:r+[aeiou]{1,2}[ckqg]{0,3}|u[ck]{1,2})s?\\b'
     + '|\\btr(?:u|o)(?:ck|kc|k)s?\\b|\\bfoods?\\b|\\b(?:cami[oó]n(?:es|cito|citos)?|tr[aá]ilers?)\\s+(?:de|con)\\s+comidas?\\b', 'i');
 
+  // Comisaría escrita junto a la zona o sola ("Avellaneda 10A", "7C", "Comisaría Vecinal 10 A"): no es una dirección ni sirve
+  // para la carga. Son de la 1 a la 15, con letra de la A a la F. "de 9 a 13" y "casa 7A" no se tocan.
+  const RE_COMISARIA = /(?:^|[\s,;.:(\/-]+)(?:comisar[ií]a|com[ií]s?\.|cr[ií]a\.?)\s*(?:vecinal|comunal)?\s*(?:n[°º]\s*)?(?:1[0-5]|[1-9])(?:\s?[°ºª])?(?:\s?-?\s?[a-f])?(?![\wáéíóúñ])\)?/gi;
+  const RE_COMISARIA_SOLA = /(^|[\s,;.:(\/-]+)(?:1[0-5]|[1-9])(?:[°ºª]?-?[a-f](?![\wáéíóúñ])|\s-?\s?[a-f](?=\s*[.,;)]*\s*$))\)?/gi;
+  const RE_NO_COMISARIA = /(?:manzana|mz[an]*|casa|piso|d(?:e?p?to|epartamento)|lote|local|puesto|torre|block|n[°º]|nro)\.?\s*$/i;
+  function sinComisaria(linea) {
+    const s = String(linea || '');
+    const r = s.replace(RE_COMISARIA, ' ').replace(RE_COMISARIA_SOLA, (m, antes, pos, todo) => (RE_NO_COMISARIA.test(todo.slice(0, pos)) ? m : ' '));
+    return r === s ? s : r.replace(/\s+/g, ' ').replace(/^[\s,;.:\/-]+|[\s,;:\/-]+$/g, '');
+  }
+
   // Dirección escrita con "altura" o desde el interior de un parque: "Interior parque altura Mercedes 4000" → "Mercedes 4000",
   // "Av Rivadavia altura 4000" → "Av Rivadavia 4000". Devuelve las líneas: la dirección y, si hay, lo que sigue.
   const LETRA = "[a-záéíóúüñ.']";
@@ -101,6 +112,7 @@
 
   const CALLES_COMPARTIDAS = {
     lineaConAltura,
+    sinComisaria,
     pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,
     alturaDeCruce: (d) => ALTURA_DE_CRUCE[claveCruce(d)] || '',
@@ -120,7 +132,8 @@
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
     ],
-    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i],
+    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i,
+      /^(?:av\.?\s+)?guzm[aá]n\s+(?:al\s+)?400$/i],
     // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
     esAviso: function (t) {
       const s = String(t || '').trim();

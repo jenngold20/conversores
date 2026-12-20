@@ -190,6 +190,7 @@ function clasificar(texto, conFotos) {
   if (intim) limpio = limpio.replace(new RegExp(RE_INTIM.source, 'gi'), ' ');
   if (intim || intimSola) limpio = limpio.replace(RE_INTIM_SOLA, '').trim();
   const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, ''))
+    .map((root.CALLES_COMPARTIDAS || {}).sinComisaria || ((l) => l)).filter(Boolean)
     .flatMap((root.CALLES_COMPARTIDAS || {}).lineaConAltura || ((l) => [l])).filter(Boolean);
   const esActa = (l) => RE_ACTA.test(l) || RE_ACTA_SUELTA.test(l);
 
@@ -425,7 +426,7 @@ function extrasDeTexto(texto, direcciones) {
   const zonas = new Set([...POLIGONOS, ...Object.keys((root.CALLES_COMPARTIDAS || {}).sinDireccion || {})].map(plano));
   const lineas = [];
   for (const cruda of limpio.split(/\n/)) {
-    const l = cruda.replace(/\*/g, '').trim();
+    const l = ((root.CALLES_COMPARTIDAS || {}).sinComisaria || ((x) => x))(cruda.replace(/\*/g, '').trim());
     const p = plano(l);
     if (!p || zonas.has(p) || dirs.includes(p)) continue;
     if (/^(relevamiento|hoja de ruta|punto cronico|patrulla( \d+)?|no secuestro|secuestro|sin (incidencias?|novedades?))$/.test(p)) continue;

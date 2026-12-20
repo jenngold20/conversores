@@ -415,6 +415,9 @@
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
     let numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
     cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)));
+    // "Avellaneda 10A" → "Avellaneda" (la comisaría no se carga)
+    if ((root.CALLES_COMPARTIDAS || {}).sinComisaria) cap = cap.map(root.CALLES_COMPARTIDAS.sinComisaria).filter(Boolean);
+    if (!cap.length) return { status: 'revisar', motivo: 'formato incompleto' };
     // "Interior parque altura Mercedes 4000" → "Mercedes 4000"
     const conAltura = (root.CALLES_COMPARTIDAS || {}).lineaConAltura;
     if (conAltura) cap = cap.flatMap(conAltura).filter(Boolean);
