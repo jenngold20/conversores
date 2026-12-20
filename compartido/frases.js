@@ -121,6 +121,36 @@
     caja.querySelector('p').textContent = FRASES[i];
   }
 
+  // Foto de un gatito arriba a la derecha, distinta en cada carga. Sale de TheCatAPI y, si no responde, de CATAAS (las dos gratis
+  // y sin clave). Solo se pide la foto: no se manda nada de la página. Si ninguna responde, no aparece nada.
+  async function gatito() {
+    const cabecera = document.querySelector('header');
+    if (!cabecera) return;
+    // El lugar se reserva de entrada, para que los textos no salten cuando llega la foto.
+    const clases = ['con-gatito', getComputedStyle(cabecera).display === 'grid' ? 'gatito-columna' : 'gatito-esquina'];
+    cabecera.classList.add(...clases);
+    const deTheCatApi = async () => {
+      const r = await fetch('https://api.thecatapi.com/v1/images/search?mime_types=jpg,png&size=small',
+        { referrerPolicy: 'no-referrer', credentials: 'omit', signal: AbortSignal.timeout(6000) });
+      return (await r.json())[0].url;
+    };
+    const deCataas = async () => 'https://cataas.com/cat?type=square&width=240&height=240&t=' + Date.now();
+    for (const pedir of [deTheCatApi, deCataas]) {
+      try {
+        const foto = new Image();
+        foto.alt = 'Foto de un gatito';
+        foto.referrerPolicy = 'no-referrer';
+        const lista = new Promise((ok, mal) => { foto.onload = ok; foto.onerror = mal; setTimeout(mal, 10000); });
+        foto.src = await pedir();
+        await lista;
+        foto.className = 'gatito';
+        cabecera.append(foto);
+        return;
+      } catch (e) { /* se prueba con la otra */ }
+    }
+    cabecera.classList.remove(...clases);
+  }
+
   const estilo = document.createElement('style');
   estilo.textContent = `
     .tizas { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
@@ -131,8 +161,22 @@
     .frase svg { flex: none; }
     .frase p { margin: 0; flex: 1; text-align: center; text-wrap: balance; color: #4b3d84; font: 700 32px/1.15 'Caveat', 'Segoe Print', cursive; }
     @media (max-width: 900px) { .tizas { opacity: .45; } .frase svg { display: none; } .frase { padding: 16px 18px; } .frase p { font-size: 27px; } }
-    @media print { .tizas { display: none; } }`;
+    header.con-gatito { position: relative; }
+    .gatito { width: 112px; height: 112px; object-fit: cover; border-radius: 24px; border: 4px solid #fff;
+      transform: rotate(3deg); box-shadow: 0 12px 28px -12px rgba(59, 42, 128, .35); animation: gatito .5s ease-out; }
+    @keyframes gatito { from { opacity: 0; } }
+    @media (min-width: 901px) {
+      header.gatito-columna { grid-template-columns: 1fr minmax(0, 440px) 112px; column-gap: 32px; }
+      header.top.gatito-esquina { padding-right: 136px; min-height: 112px; }
+      .gatito-esquina .gatito { position: absolute; top: 0; right: 0; }
+    }
+    @media (max-width: 900px) {
+      header.con-gatito { position: static; }
+      .gatito { position: absolute; top: 12px; right: 16px; width: 60px; height: 60px; border-radius: 16px; border-width: 3px; }
+    }
+    @media print { .tizas, .gatito { display: none; } }`;
   document.head.append(estilo);
   fondo();
   frase();
+  gatito();
 })();
