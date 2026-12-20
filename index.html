@@ -126,7 +126,11 @@
   <p class="note">Todo se procesa en tu navegador. Todas las herramientas usan <code>compartido/calles.js</code>, así que una corrección de calle vale para todas.</p>
 </main>
 
-<script src="compartido/frases.js"></script>
+<script>
+  // Se piden siempre al servidor: así el navegador no usa reglas viejas guardadas.
+  ['compartido/frases.js']
+    .forEach((a) => document.write('<script src="' + a + '?v=' + Date.now() + '"><\/script>'));
+</script>
 <script>
 (function () {
   // Fotos de BTS desde Wikimedia Commons (API pública, sin clave). Solo JPEG; cada una muestra su licencia y su página original.

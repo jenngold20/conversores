@@ -421,10 +421,11 @@
 
 </div>
 
-<script src="../compartido/frases.js"></script>
-<script src="../compartido/calles.js"></script>
-<script src="../sisep/vna-logica.js"></script>
-<script src="../urbetrack/urbe-logica.js"></script>
+<script>
+  // Se piden siempre al servidor: así el navegador no usa reglas viejas guardadas.
+  ['../compartido/frases.js', '../compartido/calles.js', '../sisep/vna-logica.js', '../urbetrack/urbe-logica.js']
+    .forEach((a) => document.write('<script src="' + a + '?v=' + Date.now() + '"><\/script>'));
+</script>
 <script>
 (function () {
   const VNA = window.VNA, UB = window.UrbeTransform;
@@ -470,7 +471,10 @@
 
   function captionUrbetrack(f, zona) {
     const especial = tipoSoloUrb(f);
-    if (especial) return [especial, zona, f.direccion, 'Sin incidencias'].join('\n');
+    if (especial) {
+      const destino = especial === 'Derivado' ? (/\bferias?\b|higiene|ordenamiento/i.exec(f.texto || '') || [''])[0] : '';
+      return [especial, zona, f.direccion, destino, 'Sin incidencias'].filter(Boolean).join('\n');
+    }
     // La intimación se arma como un secuestro y después se le pone su tipo (ponerActa).
     if (f.tipo === 'Acta de intimación') return ['Secuestro', zona, f.direccion, 'AS00000'].join('\n');
     if (esVenta()) {
@@ -538,41 +542,40 @@
 
   const SIN_ZONA = 'Patrulla'; // ocupa el lugar de la zona al armar la fila; después se saca
 
-  // Filas de Urbetrack desde la tabla (siempre desde el estado actual).
-  function filasUrbetrack() {
-    const salida = [], fallos = [];
-    for (const f of filas.filter((x) => x.incluir)) {
-      if (f.urbe) {
-        if (f.errores.length) { fallos.push(`fila ${f.id}: ${f.errores[0]}`); continue; }
-        const par = filas.find((x) => !x.urbe && compartenFoto(x, f));
-        for (const base of f.filasUrb) { const fila = Object.assign({}, base); if (par) ponerActa(fila, par); ponerDisuasion(fila, f.texto); fila.files = (f.fotos || []).slice(); salida.push(fila); }
-        continue;
-      }
-      // Punto crónico, hoja de ruta, patrulla y reclamo van a Urbetrack una sola vez, con su tipo. Si ya hay
-      // una fila "Solo Urbetrack" con la misma foto sale esa; si no, se arma desde esta.
-      const especial = tipoSoloUrb(f);
-      if (especial && filas.some((u) => u.urbe && compartenFoto(u, f))) continue;
-      // Patrullas no llevan zona en el perfil: si el texto nombra un parque, se toma de ahí. El formulario de
-      // Urbetrack no pide zona: sin parque, la fila sale igual.
-      const patrulla = esVenta() && $('subnivel').value === 'Patrulla';
-      const zona = f.zona || (esVenta() ? VNA.zonaDeTexto(f.texto || '', 'Venta ilegal') : '') || '';
-      if (!zona && !patrulla) { fallos.push(`fila ${f.id}: falta la zona para Urbetrack`); continue; }
-      const r = UB.filaDesdeTexto(captionUrbetrack(f, zona === 'Otros' ? lugarOtro() : zona || SIN_ZONA), stampDe(f.fecha), tipoUrbe());
-      if (r.error) { fallos.push(`fila ${f.id}: ${r.error}`); continue; }
-      for (const fila of r.filas) {
-        if (!zona) fila.caption = fila.caption.split('\n').filter((l) => l !== SIN_ZONA).join('\n');
-        if (especial || f.tipo === 'Acta de intimación') ponerActa(fila, f);
-        if (especial) ponerDisuasion(fila, f.texto);
-        if (especial === 'Reclamo' && f.reclamo && f.reclamo.expediente) fila.numeroOrdenSap = f.reclamo.expediente;
-        fila.files = (f.fotos || []).slice(); salida.push(fila); }
-    }
-    salida.forEach((fila) => { fila.solicitante = solicitanteUrbe(); });
-    return { salida, fallos };
+  // La foto es obligatoria en los dos sistemas. Si se eligió la carpeta, tiene que estar ahí.
+  const tieneFoto = (f) => (f.fotos || []).some((n) => !nombresFotos || nombresFotos.has(n.toLowerCase()));
+
+  // Una fila de la tabla → su fila de Urbetrack: { fila } o { error }.
+  function filaUrbetrackDe(f) {
+    const especial = tipoSoloUrb(f);
+    // Patrullas no llevan zona en el perfil: si el texto nombra un parque, se toma de ahí. El formulario de
+    // Urbetrack no pide zona: sin parque, la fila sale igual.
+    const patrulla = esVenta() && $('subnivel').value === 'Patrulla';
+    const zona = f.zona || (esVenta() ? VNA.zonaDeTexto(f.texto || '', 'Venta ilegal') : '') || '';
+    if (!zona && !patrulla) return { error: 'falta la zona' };
+    const origen = f.dirUrbe && f.direccion === f.dirSisep ? Object.assign({}, f, { direccion: f.dirUrbe }) : f;
+    const r = UB.filaDesdeTexto(captionUrbetrack(origen, zona === 'Otros' ? lugarOtro() : zona || SIN_ZONA), stampDe(f.fecha), tipoUrbe());
+    if (r.error) return { error: r.error };
+    const fila = r.filas[0];
+    if (!zona) fila.caption = fila.caption.split('\n').filter((l) => l !== SIN_ZONA).join('\n');
+    if (especial || f.tipo === 'Acta de intimación') ponerActa(fila, f);
+    if (especial) ponerDisuasion(fila, f.texto);
+    if (especial === 'Reclamo' && f.reclamo && f.reclamo.expediente) fila.numeroOrdenSap = f.reclamo.expediente;
+    fila.files = (f.fotos || []).slice();
+    fila.solicitante = solicitanteUrbe();
+    return { fila };
   }
 
-  // Filas del JSON de SISEP: todas las que tienen tipo.
-  function filasSisep() {
-    return filas.filter((f) => f.incluir && VNA.TIPOS.includes(f.tipo));
+  // Las dos descargas llevan exactamente las mismas filas: si una no puede ir a un sistema, no va a ninguno y se avisa.
+  function filasParaCargar() {
+    const sisep = [], urbe = [], fuera = [];
+    for (const f of filas.filter((x) => x.incluir)) {
+      const r = !(f.fotos || []).length ? { error: 'sin foto' } : !tieneFoto(f) ? { error: 'la foto no está en la carpeta' }
+        : !VNA.TIPOS.includes(f.tipo) ? { error: 'falta elegir el tipo' } : !f.direccion ? { error: 'falta la dirección' } : filaUrbetrackDe(f);
+      if (r.error) fuera.push(`fila ${f.id}: ${r.error}`);
+      else { sisep.push(f); urbe.push(r.fila); }
+    }
+    return { sisep, urbe, fuera };
   }
 
   // Normalización de Urbetrack (nombres, Av., tipeos, intersecciones) aplicada al procesar y al editar.
@@ -587,7 +590,6 @@
   }
 
   function recalcular(f) {
-    if (f.urbe) { f.estado = f.incluir ? (f.errores.length ? 'revisar' : 'lista') : 'no se carga'; return; }
     f.zonaOtro = f.zona === 'Otros' ? lugarOtro() : '';
     f.errores = VNA.validar(f, nombresFotos);
     if (f.usig === 'no') f.errores.push('USIG no encuentra esta dirección (revisar tipeo o altura)');
@@ -607,20 +609,6 @@
     const zonas = VNA.ZONAS_POR_OPERATIVO[$('operativo').value] || [];
     const sinZona = esVenta() && $('subnivel').value !== 'Polígono';
     const filasHtml = filas.map((f, i) => {
-      if (f.urbe) {
-        const notasU = f.errores.map((e) => `<div class="err">${esc(e)}</div>`).join('');
-        return `<tr class="r-${claseDe(f)}${visible(f) ? '' : ' oculta'}" data-i="${i}">
-        <td class="num">${f.id}</td>
-        <td><input type="checkbox" data-k="incluir" ${f.incluir ? 'checked' : ''}></td>
-        <td class="fecha">${stampDe(f.fecha)}</td>
-        <td class="c-notas"><div class="mensaje">${esc(f.texto)}</div>${notasU}</td>
-        <td>${esc(((f.filasUrb || [])[0] || {}).direccion || '')}</td>
-        <td><span class="etiqueta">${esc(String(f.texto || '').split(' / ')[0])}</span></td>
-        <td></td><td>${esc(String(f.texto || '').split(' / ')[1] || '')}</td>
-        <td></td>
-        <td><span class="fotos${(f.fotos || []).length ? '' : ' cero'}">${(f.fotos || []).length}</span></td>
-      </tr>`;
-      }
       const subs = f.tipo === 'Secuestro' || f.tipo === 'Acta de intimación' ? VNA.SUB_RELEVAMIENTO.filter((t) => t !== 'SIN INCIDENCIAS') : f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...(!f.incluir && f.observacion ? [`<div class="err">${esc(f.observacion)}</div>`] : []), ...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
       return `<tr class="r-${claseDe(f)}${visible(f) ? '' : ' oculta'}" data-i="${i}">
@@ -653,19 +641,15 @@
   }
 
   function actualizarResumen() {
-    const { salida, fallos } = filasUrbetrack();
+    const { sisep, urbe, fuera } = filasParaCargar();
     const cuantas = (e) => filas.filter((f) => f.estado === e && visible(f)).length;
     const stat = (cls, n, l, ir) => `<${ir ? `a href="#bloque-${ir}"` : 'div'} class="stat ${cls}"><span class="stat-n">${n}</span><span class="stat-l">${l}</span></${ir ? 'a' : 'div'}>`;
     $('resumen').innerHTML = !filas.length ? '' :
       stat('s-revisar', cuantas('revisar'), 'Para revisar', 'revisar') + stat('s-nocarga', cuantas('no se carga'), 'No se cargan', 'nocarga') +
       stat('s-lista', cuantas('lista'), 'Listas para cargar', 'lista') +
-      stat('s-total', filasSisep().length, 'Salen para SISEP') + stat('s-altura', salida.length, 'Salen para Urbetrack');
-    const enSisep = new Set(filasSisep());
-    const fuera = filas.filter((f) => f.incluir && !f.urbe && !enSisep.has(f))
-      .map((f) => `fila ${f.id}: falta elegir el tipo`);
-    $('avisos').innerHTML = [fallos.length ? 'No pasan a Urbetrack: ' + fallos.map(esc).join(' · ') : '',
-      fuera.length ? 'No pasan a SISEP: ' + fuera.map(esc).join(' · ') : ''].filter(Boolean).join('<br>');
-    $('avisos').classList.toggle('alerta', fallos.length + fuera.length > 0);
+      stat('s-total', sisep.length, 'Salen para SISEP') + stat('s-altura', urbe.length, 'Salen para Urbetrack');
+    $('avisos').innerHTML = fuera.length ? 'No salen en ninguna de las dos descargas hasta corregirlas: ' + fuera.map(esc).join(' · ') : '';
+    $('avisos').classList.toggle('alerta', fuera.length > 0);
     $('descargarSisep').disabled = !filas.length || corriendoUsig;
     $('descargarUrbe').disabled = !filas.length || corriendoUsig;
   }
@@ -749,7 +733,7 @@
   }
 
   // Tipos que solo existen en Urbetrack (Reclamo, Hoja de ruta, Punto crónico, Patrulla, Derivado).
-  // No van al JSON de SISEP: solo al Excel de Urbetrack, con el motor de Urbetrack.
+  // En SISEP van como relevamiento. Acá se leen con el motor de Urbetrack, para completar lo que falte.
   const TIPOS_SOLO_URB = /^(reclamo|hoja de ruta|punto cr[oó]nico|patrulla|derivad[oa])/i;
   function fechaDeStampTexto(stamp) {
     const m = /(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s*(\d{1,2}):(\d{2})\s*(?:([ap])\.?\s*m\.?)?/i.exec(stamp || '');
@@ -783,20 +767,25 @@
     if (!chatTexto) return;
     const cfg = { operativo: $('operativo').value, subnivel: $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
       reglas: $('reglas').checked, alturaAjuste: $('altura').checked };
-    filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas.concat(extraerSoloUrbetrack());
-    // La misma foto leída por los dos motores: lo que uno no pudo resolver se toma del otro.
-    for (const u of filas.filter((x) => x.urbe)) {
-      const f = filas.find((x) => !x.urbe && compartenFoto(x, u));
-      if (!f) continue;
+    filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas;
+    // Dirección que SISEP no pudo leer: se toma la del motor de Urbetrack, que leyó el mismo mensaje.
+    const leidas = extraerSoloUrbetrack().filter((x) => !x.errores.length);
+    for (const u of leidas) {
       const dirU = ((u.filasUrb || [])[0] || {}).direccion || '';
-      if (f.tipo === 'Reclamo' && !f.direccion && dirU && !u.errores.length) {
+      for (const f of filas.filter((x) => !x.direccion && compartenFoto(x, u))) {
+        if (!dirU) continue;
         f.direccion = dirU; f.incluir = true; f.notas.push(`dirección tomada de Urbetrack: "${dirU}"`);
-        f.errores = [];
+        if (!f.tipo) { f.tipo = 'No secuestro'; f.clasif = esVenta() ? 'Relevamiento' : 'Evento'; f.subclasif = esVenta() ? 'SIN INCIDENCIAS' : 'Relevamiento sin incidencia'; }
       }
-      if (u.errores.length && f.incluir && f.direccion) u.sobra = true;
     }
-    filas = filas.filter((f) => !f.sobra);
     filas.forEach((f) => { f.usig = null; normalizarFila(f); recalcular(f); });
+    // Reclamo con la dirección de la zona (Liniers): en Urbetrack va la que dice el mensaje, mientras no se edite la fila.
+    for (const u of leidas) {
+      const dirU = ((u.filasUrb || [])[0] || {}).direccion || '';
+      for (const f of filas.filter((x) => x.tipo === 'Reclamo' && dirU && x.direccion !== dirU && compartenFoto(x, u))) {
+        f.dirUrbe = dirU; f.dirSisep = f.direccion; f.notas.push(`en Urbetrack va "${dirU}", la dirección que dice el mensaje`);
+      }
+    }
     renderTabla();
     if ($('usig').checked && filas.length) {
       corriendoUsig = true; actualizarResumen();
@@ -881,12 +870,12 @@
   }
 
   $('descargarSisep').addEventListener('click', () => {
-    const json = VNA.filasAJson(filasSisep(), chatNombre);
+    const json = VNA.filasAJson(filasParaCargar().sisep, chatNombre);
     bajar(JSON.stringify(json, null, 2), `vna_filas_${chatNombre || 'chat'}.json`, 'application/json');
   });
 
   $('descargarUrbe').addEventListener('click', () => {
-    const { salida } = filasUrbetrack();
+    const salida = filasParaCargar().urbe;
     if (!salida.length) { alert('No hay filas para Urbetrack.'); return; }
     const filasXlsx = salida.map((f) => ({ ...f, files: (f.files || []).join('|') }));
     const fecha = salida[0].date ? salida[0].date.split('/').reverse().join('-') : new Date().toISOString().slice(0, 10);

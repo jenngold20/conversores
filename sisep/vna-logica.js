@@ -550,8 +550,7 @@ function prepararFila(rep, cfg) {
   const pedido = !conTipo && !d.acta && (root.CALLES_COMPARTIDAS || {}).pedidoDeReclamo ? root.CALLES_COMPARTIDAS.pedidoDeReclamo(rep.texto) : null;
   if (pedido) {
     d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = pedido.direccion;
-    reclamo = { origen: 'SI', expediente: pedido.numero, encontrado: encontradoDeReclamo(rep.texto), infractor: infractorDeReclamo(rep.texto) };
-    if (!tieneFotos) notas.push('pedido de reclamo sin foto: se carga la visita que tenga la foto. Si hay que cargar este, tildalo');
+    reclamo = { origen: 'SI', expediente: pedido.numero, pedido: true, encontrado: encontradoDeReclamo(rep.texto), infractor: infractorDeReclamo(rep.texto) };
   }
   if (/^reclamo\b/i.test(String(rep.texto || '').trim())) {
     d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = '';
@@ -684,6 +683,7 @@ function validar(f, nombresFotos) {
   }
   if (!f.direccion) e.push('Falta la dirección');
   else if (!/\d/.test(f.direccion) && !/ y /i.test(f.direccion)) e.push('Dirección sin altura: revisar');
+  if (f.incluir && !f.fotos.length) e.push('Sin foto (obligatoria): no sale en ninguna descarga');
   if (f.fotos.length > MAX_FOTOS) e.push(`Más de ${MAX_FOTOS} fotos (${f.fotos.length})`);
   if (nombresFotos) {
     const faltan = f.fotos.filter((n) => !nombresFotos.has(n.toLowerCase()));
@@ -719,6 +719,11 @@ function convertir(texto, cfg, nombresFotos) {
   for (const f of filas.filter((x) => x.reclamo && !x.direccion && x.reclamo.expediente)) {
     const p = filas.find((x) => x !== f && x.reclamo && x.direccion && x.reclamo.expediente === f.reclamo.expediente);
     if (p) { f.direccion = p.direccion; f.incluir = f.fotos.length > 0; f.notas.push(`dirección tomada del pedido del reclamo: "${p.direccion}"`); }
+  }
+  // Pedido de reclamo sin foto: no se carga (la foto es obligatoria). Se carga la visita con foto del mismo número.
+  for (const f of filas.filter((x) => x.reclamo && x.reclamo.pedido && !x.fotos.length)) {
+    const visita = filas.some((x) => x.reclamo && x.reclamo.expediente === f.reclamo.expediente && x.incluir && x.fotos.length);
+    f.observacion = visita ? 'Pedido de reclamo: se carga la visita con foto del mismo número' : 'Reclamo sin foto: no se carga hasta tener la foto de la visita';
   }
   const vistas = new Set();
   for (const f of filas) {

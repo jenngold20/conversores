@@ -371,10 +371,11 @@
 </section>
 
 </div>
-<script src="../compartido/frases.js"></script>
-<script src="../compartido/calles.js"></script>
-<script src="../urbetrack/urbe-logica.js"></script>
-<script src="../sisep/vna-logica.js"></script>
+<script>
+  // Se piden siempre al servidor: así el navegador no usa reglas viejas guardadas.
+  ['../compartido/frases.js', '../compartido/calles.js', '../urbetrack/urbe-logica.js', '../sisep/vna-logica.js']
+    .forEach((a) => document.write('<script src="' + a + '?v=' + Date.now() + '"><\/script>'));
+</script>
 <script>
 (function () {
   const VNA = window.VNA;
