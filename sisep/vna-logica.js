@@ -465,6 +465,16 @@ function zonaDeTexto(texto, operativo) {
   return '';
 }
 
+// Zona "Otros": dónde se realiza el operativo. Es la línea corta sin números que sigue al tipo ("Relevamiento / Hoka run / ...").
+function lugarDeEvento(texto) {
+  const lineas = String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const i = lineas.findIndex((l) => /^(?:relevamiento|secuestro|disu[a-záéíóú]*n|evento)\b/i.test(l));
+  const l = (lineas[i + 1] || '').replace(/[.,;:]+$/, '');
+  if (i < 0 || !l || /\d/.test(l) || /\s+y\s+/i.test(l) || l.split(/\s+/).length > 4) return '';
+  if (/^(?:sin|se|no|hay|con|en|av\.?|avenida|calle)\b/i.test(l)) return '';
+  return l;
+}
+
 // Altura: "al 4200" → 4200. Si la altura termina en 00 se carga una más (3200 → 3201): en el callejero hay numeraciones que no existen.
 function alturaSISEP(direccion) {
   const m = direccion.match(/^(.*?)\s+(?:al\s+)?(\d+)\s*$/i);
@@ -580,6 +590,7 @@ function prepararFila(rep, cfg) {
   if (esEvento) zona = cfg.zona || zonaDeTexto(rep.texto, op);
   else if (subnivel === 'Polígono') zona = cfg.zona || '';
   if (esEvento) d.clasif = d.tipo === 'No secuestro' ? 'Evento' : '';
+  const zonaOtro = zona === 'Otros' ? (lugarDeEvento(rep.texto) || cfg.zonaOtro || '') : '';
 
   // Disuasión sin dirección: no se carga, en cualquier zona.
   const sacar = !d.direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(rep.texto || ''));
@@ -663,7 +674,7 @@ function prepararFila(rep, cfg) {
 
   return {
     id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
-    turno: turnoPorHora(rep.dt, subnivel), zona, tipo: d.tipo, clasif: d.clasif, subclasif,
+    turno: turnoPorHora(rep.dt, subnivel), zona, zonaOtro, tipo: d.tipo, clasif: d.clasif, subclasif,
     acta: d.acta, articulos: d.articulos, bultos: d.bultos, fotos: rep.fotos, videos: rep.videos,
     remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '', reclamo, extras,
   };

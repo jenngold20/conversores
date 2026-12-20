@@ -508,7 +508,7 @@
     tipoArchivo = null;
     if (/futbol/.test(nombreArchivo)) tipoArchivo = 'futbol';
     else if (/evento/.test(nombreArchivo)) tipoArchivo = 'evento';
-    else if (/maraton/.test(nombreArchivo)) tipoArchivo = 'maraton';
+    else if (/marat[oó]n/.test(nombreArchivo)) tipoArchivo = 'maraton';
     resultado = engine.transformar(texto, tipoArchivo);
     let aviso = null;
     if ($('usig').checked) {

@@ -36,8 +36,6 @@
     'Pellegrini': 'Pellegrini y Av Corrientes',
     'Barrio Chino': 'Arribeños y Juramento',
     'Parque 3 de Febrero': 'Infanta Isabel 400',
-    'Hoka run': 'Figueroa Alcorta 5500',
-    'Maratón': 'Figueroa Alcorta 6500',
   };
 
   // "Interior del parque" se reemplaza por la dirección de la zona (si la zona está en la lista).
