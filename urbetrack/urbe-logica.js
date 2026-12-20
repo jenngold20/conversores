@@ -100,7 +100,7 @@
   // Solo estas llevan "Av." delante. Las demás se escriben sin "Av".
   // "Sarmiento" lleva "Av." solo en Cerviño/rural (en Once es la calle Sarmiento sin "Av").
   const AVENIDAS = ['Pueyrredón', 'Iraola', 'Infanta Isabel', 'Corrientes','Castañares','Lincoln','Avellaneda', 'Rivadavia', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Brasil', 'Alvear', '9 de Julio', 'Figueroa Alcorta', 'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Eva Perón',
-    'Córdoba', 'Santa Fe', 'Cabildo', 'Coronel Díaz', 'Scalabrini Ortiz', 'Niceto Vega', 'Juan B Justo', 'Luis María Campos', 'Federico Lacroze', 'Crámer', 'Casares', 'Adolfo Berro', 'Almirante Brown'];
+    'Córdoba', 'Santa Fe', 'Cabildo', 'Coronel Díaz', 'Scalabrini Ortiz', 'Niceto Vega', 'Juan B Justo', 'Luis María Campos', 'Federico Lacroze', 'Crámer', 'Casares', 'Adolfo Berro'];
   const esSarmientoAv = (zona) => /cervi|rural|palermo/i.test(zona || '');
   const CONECTORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
 
@@ -129,7 +129,7 @@
   }).forEach(([k, v]) => CALLE_CLAVE.set(k, v));
   // Figueroa Alcorta abreviada (en cruces; con altura la regla compartida la deja como "Av Figueroa Alcorta")
   ['alcorta', 'fig alcorta', 'f alcorta', 'pte figueroa alcorta', 'pte fig alcorta'].forEach((k) => CALLE_CLAVE.set(k, 'Figueroa Alcorta'));
-  ['almirante brown', 'almirante', 'alte brown', 'almte brown', 'brown'].forEach((k) => CALLE_CLAVE.set(k, 'Almirante Brown'));
+  ['almirante brown', 'almirante', 'alte brown', 'almte brown', 'brown'].forEach((k) => CALLE_CLAVE.set(k, 'Alte. Brown')); // así la busca SISEP
   CALLE_CLAVE.set('new york', 'Nueva York'); // Plaza Arenales
   CALLE_CLAVE.set('alma fuerte', 'Almafuerte'); // se escribe todo junto
   CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
