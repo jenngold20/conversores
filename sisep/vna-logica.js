@@ -639,10 +639,13 @@ function prepararFila(rep, cfg) {
   const sinCarga = ((root.CALLES_COMPARTIDAS || {}).descartarTexto || []).some((r) => r.re.test(rep.texto || ''));
   const incluir = !!direccion && tieneFotos && !sinCarga && !sacar;
   if (!tieneFotos && (direccion || d.tipo)) observacion = observacion || 'Sin foto (obligatoria): no se carga';
+  // Disuasión: vale lo que dice el relato ("vendedores con mantas" → MANTERO) aunque después ponga "Sin incidencias".
+  const esDisuasion = /\bdisu[a-záéíóú]*n\b/i.test(rep.texto || '') && !/\b(?:sin|no hubo|no se realiz[a-záéíóú]*) disu/i.test(rep.texto || '');
+  const textoSub = esDisuasion ? String(rep.texto).replace(/\bsin\s+inc\S*/gi, ' ') : rep.texto;
   const subclasif = soloDireccion && d.tipo === 'No secuestro'
     ? (esEvento ? 'Relevamiento sin incidencia' : 'SIN INCIDENCIAS')
     : d.clasif === 'Evento' ? (/\bdisua[sdc]|\bdisu[a-záéíóú]*n\b/i.test(rep.texto) ? 'Disuasión' : 'Relevamiento sin incidencia')
-    : d.clasif === 'Relevamiento' ? (subRelevamiento(rep.texto) || 'SIN INCIDENCIAS')
+    : d.clasif === 'Relevamiento' ? (subRelevamiento(textoSub) || 'SIN INCIDENCIAS')
     // Secuestro: lo encontrado, para "¿Qué encontré?" (no puede ser SIN INCIDENCIAS).
     : d.tipo === 'Secuestro' || d.tipo === 'Acta de intimación' ? encontradoDeActa(rep.texto) : '';
 
