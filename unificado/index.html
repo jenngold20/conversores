@@ -449,7 +449,11 @@
       const disuasion = /disu[a-záéíóú]*n\b/i.test(f.texto || '');
       const tipoW = f.tipo === 'Secuestro' ? 'Secuestro' : (disuasion ? 'Disuasión' : 'Relevamiento');
       const lineas = [tipoW, f.zona, f.direccion];
-      if (f.tipo === 'Secuestro') { if (f.acta) lineas.push(f.acta); }
+      // En el secuestro, el detalle es el infractor que dice el chat; si no lo dice, queda PUESTO DE VENTA AMBULANTE.
+      if (f.tipo === 'Secuestro') {
+        if (f.acta) lineas.push(f.acta);
+        if (f.subclasif && f.subclasif !== 'SIN INCIDENCIAS') lineas.push(f.subclasif);
+      }
       else lineas.push(f.subclasif || 'Sin incidencias');
       return lineas.join('\n');
     }
@@ -462,6 +466,9 @@
     }
     return ['Evento', f.zona, f.direccion].join('\n');
   }
+
+  // Solicitante de Urbetrack: patrulla, polígono, u operativo si es un evento o partido.
+  const solicitanteUrbe = () => !esVenta() ? 'OPERATIVO' : $('subnivel').value === 'Patrulla' ? 'PATRULLA' : 'POLIGONO';
 
   // Filas de Urbetrack desde la tabla (siempre desde el estado actual).
   function filasUrbetrack() {
@@ -481,6 +488,7 @@
       if (r.error) { fallos.push(`fila ${f.id}: ${r.error}`); continue; }
       for (const fila of r.filas) { fila.files = (f.fotos || []).slice(); salida.push(fila); }
     }
+    salida.forEach((fila) => { fila.solicitante = solicitanteUrbe(); });
     return { salida, fallos };
   }
 

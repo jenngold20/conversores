@@ -405,7 +405,13 @@
   // Detalles válidos en OFICIO (secuestros y disuasión) según el desplegable de Urbetrack. Lo demás → PUESTO DE VENTA AMBULANTE.
   const DETALLES_OFICIO = ['ARTESANO', 'COMERCIO', 'COMIDA ARTESANAL', 'FOOD TRUCK', 'MANTERO', 'PUESTO DE VENTA AMBULANTE'];
 
+  // SECUESTRO acepta además PARRILLA. EVENTO – DISUASIÓN no tiene COMERCIO.
+  const DETALLES_SECUESTRO = [...DETALLES_OFICIO, 'PARRILLA'];
+  // DERIVADO: a quién se deriva, según el desplegable de Urbetrack. Lo demás → OTROS.
+  const destinoDerivado = (t) => /\bferias?\b/i.test(t) ? 'FERIAS' : /higiene/i.test(t) ? 'HIGIENE' : /ordenamiento/i.test(t) ? 'ORDENAMIENTO' : 'OTROS';
+
   function corregirIncidencia(cap, tipoArchivo) {
+    const textoOriginal = cap.join(' ');
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
     const numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
     cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)));
@@ -552,7 +558,7 @@
     if (tipo === 'Secuestro') {
       const actasValidas = acts.filter(Boolean);
       if (!actasValidas.length) return { status: 'borrar', motivo: 'secuestro sin número de acta' };
-      const ultimo = DETALLES_OFICIO.includes(String(infra || '').toUpperCase()) ? infra : 'PUESTO DE VENTA AMBULANTE';
+      const ultimo = DETALLES_SECUESTRO.includes(String(infra || '').toUpperCase()) ? infra : 'PUESTO DE VENTA AMBULANTE';
       if (ultimo !== infra) cambios.push({ tipo: 'infractor por defecto', de: infra || '', a: ultimo });
       const mensajes = actasValidas.map((a) => [tipo, zona, direccion, a, ...detalles, ultimo].filter((x) => x !== ''));
       return { status: 'ok', mensajes, cambios, zona, tipo, avisos, direccion };
@@ -565,7 +571,8 @@
       return { status: 'ok', mensajes, cambios, zona, tipo, avisos, direccion, reclamo: numeroReclamo };
     }
     if (tipo === 'Disuasión' || tipo === 'Evento') {
-      const ultimoEv = tipo === 'Disuasión' ? (infra || 'MANTERO') : 'Sin incidencias';
+      const validosEv = tipoArchivo === 'evento' ? DETALLES_OFICIO.filter((d) => d !== 'COMERCIO') : DETALLES_OFICIO;
+      const ultimoEv = tipo !== 'Disuasión' ? 'Sin incidencias' : !infra ? 'MANTERO' : validosEv.includes(infra) ? infra : 'PUESTO DE VENTA AMBULANTE';
       // Disuasión fuera de un chat de eventos (Avellaneda, otros polígonos) es OFICIO – Disuasión – infractor.
       if (tipo === 'Disuasión' && tipoArchivo !== 'evento' && tipoArchivo !== 'futbol') {
         // Detalles válidos con OFICIO – DISUASIÓN (desplegable de Urbetrack). Si el infractor no está en la lista, PUESTO DE VENTA AMBULANTE.
@@ -580,7 +587,7 @@
 
     // Sin secuestro, la subclasificación es siempre "Sin incidencias" (el infractor se descarta).
     if (infra) cambios.push({ tipo: 'infractor quitado (sin secuestro)', de: infra, a: 'Sin incidencias' });
-    const ultimo = 'Sin incidencias';
+    const ultimo = tipo === 'Derivado' ? destinoDerivado(textoOriginal) : 'Sin incidencias';
     const mensajes = [[tipo, zona, direccion, ...detalles, ultimo].filter((x) => x !== '')];
     return { status: 'ok', mensajes, cambios, zona, tipo, avisos, direccion };
   }
@@ -621,26 +628,28 @@
     const sec = tipo === 'Secuestro';
     const acta = sec ? (m.find((x) => /^AS\d+$/.test(x)) || '') : '';
     const evento = tipo === 'Evento';
-    // Futbol: grupo siempre PARTIDO DE FUTBOL, tipoServicio según tipo (SECUESTRO o RELEVAMIENTO), detalleServicio es el infractor o SIN INCIDENCIAS
+    // Futbol: grupo siempre PARTIDO DE FUTBOL, tipoServicio según tipo (SECUESTRO, DISUASIÓN o RELEVAMIENTO), detalleServicio es el infractor o SIN INCIDENCIAS
     const esFutbol = tipoArchivo === 'futbol';
     const esEvento = tipoArchivo === 'evento';
-    // Hoja de ruta, punto crónico y patrulla: la categoría va en el grupo, y el tipo de servicio queda en RELEVAMIENTO.
-    const especial = ['Hoja de ruta', 'Punto crónico', 'Patrulla', 'Reclamo'].includes(tipo);
+    // Hoja de ruta, punto crónico y reclamo: la categoría va en el grupo, y el tipo de servicio queda en RELEVAMIENTO.
+    // "Patrulla" no existe como grupo en Urbetrack (es un solicitante): va como RELEVAMIENTO.
+    const especial = ['Hoja de ruta', 'Punto crónico', 'Reclamo'].includes(tipo);
+    const derivado = tipo === 'Derivado' && !esFutbol && !esEvento;
     // Disuasión en un chat que no es de eventos: grupo OFICIO, tipo de servicio DISUASIÓN.
     const oficioDisuasion = tipo === 'Disuasión' && !esFutbol && !esEvento;
-    const grupo = esFutbol ? 'PARTIDO DE FUTBOL' : esEvento ? 'EVENTO' : (sec || oficioDisuasion) ? 'OFICIO' : evento ? 'EVENTO' : especial ? tipo.toUpperCase() : 'RELEVAMIENTO';
+    const grupo = esFutbol ? 'PARTIDO DE FUTBOL' : esEvento ? 'EVENTO' : (sec || oficioDisuasion) ? 'OFICIO' : evento ? 'EVENTO' : derivado ? 'DERIVADO' : especial ? tipo.toUpperCase() : 'RELEVAMIENTO';
     const fila = {
       categoria: sec ? 'SECUESTRO' : 'CHECKPOINT',
       date: f.date, time: f.time, datetime: f.datetime, weekday: f.weekday,
       files: archivo ? [archivo] : [],
       caption: m.join('\n'),
       grupo,
-      tipoServicio: sec ? 'SECUESTRO' : oficioDisuasion ? 'DISUASIÓN' : evento ? String(m[3]).toUpperCase() : especial ? 'RELEVAMIENTO' : 'SIN INCIDENCIAS',
-      detalleServicio: sec ? m[m.length - 1].toUpperCase() : (esFutbol ? 'SIN INCIDENCIAS' : m[m.length - 1].toUpperCase()),
+      tipoServicio: sec ? 'SECUESTRO' : oficioDisuasion ? 'DISUASIÓN' : evento ? String(m[3]).toUpperCase() : derivado ? 'DERIVADO' : especial ? 'RELEVAMIENTO' : 'SIN INCIDENCIAS',
+      detalleServicio: m[m.length - 1].toUpperCase(),
       codigo: acta,
       precinto: '', numeroOrdenSap: reclamo || '',
       direccion,
-      solicitante: 'OPERATIVO',
+      solicitante: tipo === 'Patrulla' ? 'PATRULLA' : 'OPERATIVO',
       turno: turnoDe(f),
       contexto: 'RELEVAMIENTO ' + f.date + ' (sin aviso previo)',
       punto: '', comentario: '', usarComentario: '',
