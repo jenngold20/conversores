@@ -315,6 +315,9 @@
       // Parque 3 de Febrero: la calle 3 de Febrero no pasa por el parque. Con o sin altura, es la dirección del parque.
       { zona: 'Parque 3 de Febrero', re: /^(?:av\.?\s*|avenida\s+|calle\s+)?(?:(?:parque|pque|pqe|pq)\.?\s+)?(?:3|tres)\s+de\s+febrero\b/i,
         to: 'Infanta Isabel 400', nota: '3 de Febrero en el parque → Infanta Isabel 400' },
+      // Parque 3 de Febrero: Infanta Isabel 1000 se carga como 999.
+      { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*|avenida\s+)?infanta\s+isabel\s+(?:al\s+)?1000$/i,
+        fn: (m) => (m[1] ? 'Av ' : '') + 'Infanta Isabel 999', nota: 'Infanta Isabel 1000 → 999' },
       // Parque 3 de Febrero: Iraola y Pedro Montt se cargan como Av. Iraola y Av. Infanta Isabel.
       { zona: 'Parque 3 de Febrero', re: /^(av\.?\s*)?iraola\s+y\s+(av\.?\s*)?(pres\.?\s*)?(pedro\s+)?montt$/i,
         to: 'Av Iraola y Av Infanta Isabel', nota: 'Iraola y Pedro Montt → Av Iraola y Av Infanta Isabel' },

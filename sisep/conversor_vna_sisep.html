@@ -519,6 +519,12 @@
       $('zona').value = 'Otros';
       operativoDeTitulo = true;
       zonaOtroDeTitulo = 'Maratón';
+    } else if (/evento/i.test(chatNombre)) {
+      // "Evento" en el título: Evento masivo. El lugar sale del título si lo nombra; si no, de cada mensaje.
+      $('operativo').value = 'Evento masivo';
+      llenarZonas();
+      $('zona').value = VNA.zonaDeTexto(chatNombre, 'Evento masivo');
+      operativoDeTitulo = true;
     }
     if ($('operativo').value === 'Venta ilegal' && /patrulla/i.test(chatNombre)) { $('subnivel').value = 'Patrulla'; subnivelDeTitulo = true; }
     if ($('operativo').value === 'Venta ilegal' && $('subnivel').value === 'Polígono') {
