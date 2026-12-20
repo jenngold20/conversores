@@ -20,7 +20,9 @@
     { name: 'Parque 3 de Febrero', re: /3 de febrero|tres de febrero/i },
     { name: 'Plaza Francia', re: /plaza francia/i },
     { name: 'Once', re: /^once/i },
-    { name: 'Liniers', re: /liniers/i }
+    { name: 'Liniers', re: /liniers/i },
+    { name: 'Hoka run', re: /hoka\s*run/i },
+    { name: 'Maratón', re: /maraton/i }
   ];
 
   // Reglas de dirección por zona. Cada regla: re (sobre la dirección), to (reemplazo).
