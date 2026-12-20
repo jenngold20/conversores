@@ -88,9 +88,13 @@
   const RE_ALTURA_CALLE = new RegExp('\\baltura\\s+(?:del?\\s+)?(?:la\\s+)?(?:calle\\s+)?(?!del?\\s+\\d|m[aá]x|m[ií]n|aprox)(' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
   const RE_CALLE_ALTURA = new RegExp('^(' + LETRA + '+(?:\\s+' + LETRA + '+){0,5}?)\\s+(?:a\\s+la\\s+)?altura\\s+(?:del?\\s+)?(\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
   const RE_INTERIOR = new RegExp('^(?:en\\s+)?(?:el\\s+)?interior\\s+(?:del?\\s+)?(?:la\\s+)?(?:parque|plaza)\\s+(?=' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5}$)', 'i');
+  // Dirección y relato en el mismo renglón: "Sara Beatriz Fernández 69 se disuade a vendedores con mantas" → dos líneas.
+  const RE_DIR_Y_RELATO = new RegExp('^((?!(?:se|no|hay|sin|con|en|personal|m[oó]vil|comisar[ií]a|comuna|oficial|inspector|acta|as|ai)\\s)(?:\\d{1,2}\\s+de\\s+)?' + LETRA + '+(?:\\s+(?!(?:comisar[ií]a|comuna|m[oó]vil|acta|manzana|casa|local|puesto)\\s)' + LETRA + '+){0,5}\\s+(?:al\\s+)?\\d{1,5})\\s*[.,;:-]*\\s+((?:se|no\\s+se|no\\s+hay|hay|donde)\\s+[a-záéíóúñ].*)$', 'i');
   function lineaConAltura(linea) {
     const s = String(linea || '').trim();
-    let m = RE_ALTURA_CALLE.exec(s);
+    let m = RE_DIR_Y_RELATO.exec(s);
+    if (m) return [...lineaConAltura(m[1]), m[2]];
+    m = RE_ALTURA_CALLE.exec(s);
     if (m) return [m[1], m[2]].filter(Boolean);
     m = RE_CALLE_ALTURA.exec(s);
     if (m) return [m[1].replace(/^(?:en\s+)?(?:el\s+)?interior\s+(?:del?\s+)?(?:la\s+)?(?:parque|plaza)\s+/i, '') + ' ' + m[2], m[3]].filter(Boolean);
