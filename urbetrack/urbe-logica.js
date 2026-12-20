@@ -249,13 +249,16 @@
     return m ? 'AS' + m[1] : null;
   }
 
+  // Food truck, escrito de cualquier manera (compartido/calles.js).
+  const esFoodTruck = (t) => ((root.CALLES_COMPARTIDAS || {}).esFoodTruck || ((x) => /food/i.test(x)))(t);
+
   function infractorOf(t) {
     const s = clean(t);
+    if (esFoodTruck(s)) return 'FOOD TRUCK';
     if (/parrilla/i.test(s)) return 'PARRILLA';
     if (/mantero/i.test(s)) return 'MANTERO';
     if (/comida artesanal/i.test(s)) return 'COMIDA ARTESANAL';
     if (/artesan/i.test(s)) return 'ARTESANO';
-    if (/food/i.test(s)) return 'FOOD TRUCK';
     if (/comercio/i.test(s)) return 'COMERCIO';
     if (/puesto de venta/i.test(s)) return 'PUESTO DE VENTA AMBULANTE';
     if (/puesto sin permiso|puesto con permiso/i.test(s)) return 'PUESTO DE VENTA AMBULANTE';
@@ -281,7 +284,7 @@
     if (/secuestr|decomis|ocupaci/i.test(s)) return 'detalle';
     if (GRUPOS.test(s)) return 'grupo';
     const comentario = /\bno\b|visualiz|observ|se van|desplaz|eleven|paso|gente/i.test(s) || s.split(' ').length > 4;
-    if (!comentario && /vendedor|senegal|mantero|artesan|comercio|food|parrilla|puesto|ambulante/i.test(s)) return 'infractor';
+    if (!comentario && (/vendedor|senegal|mantero|artesan|comercio|parrilla|puesto|ambulante/i.test(s) || esFoodTruck(s))) return 'infractor';
     if (/^\d{1,2}\s+de\s+[a-záéíóúñü]+(\s+de\s+\d{4})?\s+\d{1,5}[a-z]?$/i.test(s)) return 'direccion'; // "11 de septiembre 1900"
     if (/^(av\.?\s+)?\d{1,2}\s+de\s+[a-záéíóúñü]+\s+y\s+[a-záéíóúñü.\s]+$/i.test(s)) return 'direccion'; // "Av 9 de Julio y Lavalle"
     if (/^[a-záéíóúñü.\s]+?\s+\d{1,5}[a-z]?$/i.test(s)) return 'direccion';          // "Campana 200", "Av nazca 5"
@@ -589,16 +592,27 @@
   const DIAS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
   function fechaDeStamp(stamp) {
-    const m = /(\d{1,2})\/(\d{1,2})\/(\d{4}), (\d{1,2}):(\d{2})(?::\d{2})?\s?([ap])\.?\s?m\./i.exec(stamp);
+    const m = /(\d{1,2})\/(\d{1,2})\/(\d{4}), (\d{1,2}):(\d{2})(?::\d{2})?(?:\s?([ap])\.?\s?m\b)?/i.exec(stamp);
     if (!m) return null;
     let h = parseInt(m[4], 10);
-    if (/p/i.test(m[6]) && h < 12) h += 12;
-    if (/a/i.test(m[6]) && h === 12) h = 0;
+    if (/p/i.test(m[6] || '') && h < 12) h += 12;
+    if (/a/i.test(m[6] || '') && h === 12) h = 0;
     const dd = m[1].padStart(2, '0'), mm = m[2].padStart(2, '0');
     const fecha = dd + '/' + mm + '/' + m[3];
     const hh = String(h).padStart(2, '0');
     const dia = DIAS[new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])).getUTCDay()];
     return { date: fecha, time: h + ':' + m[5], datetime: fecha + ' ' + hh + ':' + m[5], weekday: dia };
+  }
+
+  // Turno según la fecha y hora del mensaje. SADOFE: desde el viernes a las 19 hasta el lunes a las 7 (igual que en SISEP).
+  function turnoDe(f) {
+    if (!f.date || !f.time) return 'DIURNO SADOFE';
+    const [d, mo, y] = f.date.split('/').map(Number);
+    const h = Number(f.time.split(':')[0]);
+    const finde = (dias) => [0, 6].includes(new Date(y, mo - 1, d + dias).getDay());
+    if (finde(0)) return h >= 7 && h < 19 ? 'DIURNO SADOFE' : 'NOCTURNO SADOFE';
+    if ((h >= 19 && finde(1)) || (h < 7 && finde(-1))) return 'NOCTURNO SADOFE';
+    return h >= 19 || h < 7 ? 'TN SEMANA' : h < 13 ? 'TM SEMANA' : 'TT SEMANA';
   }
 
   function filaUrbetrack(e, m, archivo, direccion, reclamo, tipoArchivo) {
@@ -627,7 +641,7 @@
       precinto: '', numeroOrdenSap: reclamo || '',
       direccion,
       solicitante: 'OPERATIVO',
-      turno: 'DIURNO SADOFE',
+      turno: turnoDe(f),
       contexto: 'RELEVAMIENTO ' + f.date + ' (sin aviso previo)',
       punto: '', comentario: '', usarComentario: '',
       estado: 'OK', observaciones: ''

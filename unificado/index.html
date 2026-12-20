@@ -228,6 +228,7 @@
   const PERFIL = 'distrito-govna';
   const IMG_RE = /\.(jpe?g|png|webp|gif|heic|mp4|opus|ogg|m4a|pdf)$/i;
   const USIG = 'https://ws.usig.buenosaires.gob.ar/rest/normalizar_y_geocodificar_direcciones?';
+  const USIG_REV = 'https://ws.usig.buenosaires.gob.ar/geocoder/2.2/reversegeocoding?';
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -399,12 +400,37 @@
     return a.length > 0 && a.every((t) => b.includes(t));
   }
 
+  // "Asamblea y Emilio Mitre" → "Asamblea 999": la puerta más cercana a la esquina, sobre una de las dos calles.
+  async function alturaDeCruceUsig(dir) {
+    const r = await fetch(USIG + new URLSearchParams({ calle: dir.replace(/\bAv\.\s*/gi, 'Av '), altura: '', desambiguar: '1' }));
+    const datos = await r.json();
+    const g = datos.GeoCodificacion;
+    const cruces = ((datos.Normalizacion || {}).DireccionesCalleCalle || {}).direcciones || [];
+    if (!g || !cruces.length) return '';
+    const q = await fetch(USIG_REV + new URLSearchParams({ x: g.x, y: g.y }));
+    const p = JSON.parse((await q.text()).trim().replace(/^\(|\);?$/g, ''));
+    const propias = [cruces[0].Calle1, cruces[0].Calle2];
+    const elegida = [p.puerta, p.altura_impar, p.altura_par].map((t) => /^(.*?)\s+(\d+)$/.exec(t || ''))
+      .find((m) => m && propias.includes(m[1]));
+    return elegida ? `${nombreOficial(elegida[1])} ${elegida[2]}` : '';
+  }
+
   async function usigVerificar(progreso) {
     const unicas = [...new Set(filas.filter((f) => f.incluir && f.direccion).map((f) => f.direccion))];
     let n = 0;
     for (const dir of unicas) {
       n++; progreso(n, unicas.length);
-      if (/ y /i.test(dir)) continue; // intersecciones: se revisan a mano
+      if (/ y /i.test(dir)) { // cruce: se busca la altura más cercana, para SISEP
+        if (((window.CALLES_COMPARTIDAS || {}).alturaDeCruce || (() => ''))(dir)) continue;
+        try {
+          const alt = await alturaDeCruceUsig(dir);
+          for (const f of filas) if (f.direccion === dir) {
+            f.direccionAlt = alt;
+            f.notas.push(alt ? `cruce: en SISEP se busca "${alt}"` : 'cruce que USIG no encuentra (revisar)');
+          }
+        } catch (e) { /* sin conexión: queda el cruce tal cual */ }
+        continue;
+      }
       const m = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(dir);
       if (!m) continue;
       const nombre = m[1].replace(/^Av\.\s+/, '');
@@ -537,7 +563,7 @@
     if (k === 'incluir') f.incluir = ev.target.checked;
     else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona') f[k] = ev.target.value.trim();
     if (k === 'tipo' && ev.target.value !== 'No secuestro') f.subclasif = '';
-    if (k === 'direccion') { f.usig = null; f.notas = f.notas.filter((n) => !n.startsWith('normalizada') && !n.includes('(verificar)')); normalizarFila(f); }
+    if (k === 'direccion') { f.usig = null; f.direccionAlt = ''; f.notas = f.notas.filter((n) => !n.startsWith('normalizada') && !n.includes('(verificar)')); normalizarFila(f); }
     recalcular(f);
     renderTabla();
   });

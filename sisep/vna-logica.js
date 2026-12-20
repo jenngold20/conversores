@@ -21,9 +21,10 @@ const SUB_EVENTO = ['Disuasión', 'Relevamiento sin incidencia'];
 const MAX_FOTOS = 30;
 
 // Palabras del texto → subclasificación de Relevamiento (la primera que coincide gana).
+const RE_FOOD = (root.CALLES_COMPARTIDAS || {}).reFoodTruck || /food ?truck/i;
 const REGLAS_SUB = [
-  [/sin incidencias?/i, 'SIN INCIDENCIAS'], [/parrilla/i, 'PARRILLA'], [/mantero/i, 'MANTERO'],
-  [/vendedor(es)? ambulante|vendedor(es)?\b/i, 'VENDEDOR AMBULANTE'], [/food ?truck/i, 'FOOD TRUCK'],
+  [/sin incidencias?/i, 'SIN INCIDENCIAS'], [RE_FOOD, 'FOOD TRUCK'], [/parrilla/i, 'PARRILLA'], [/manter[oa]|\bmantas?\b/i, 'MANTERO'],
+  [/vendedor(es|as?)?\b/i, 'VENDEDOR AMBULANTE'],
   [/comida artesanal/i, 'COMIDA ARTESANAL'], [/carros? cartoneros?/i, 'CARRO CARTONERO'], [/\bcomercios?\b/i, 'COMERCIO'],
   [/artesan/i, 'ARTESANO'], [/puesto con permiso/i, 'PUESTO CON PERMISO'], [/puesto/i, 'PUESTO SIN PERMISO'],
 ];
@@ -316,21 +317,67 @@ function expandirActas(reportes) {
   return salida;
 }
 
-// Turno según la hora. Lun-jue: mañana 07-13, tarde 13-19, noche 19-07. Vie-dom: SADOFE diurno 07-19, nocturno 19-07.
+// Turno según la hora. Mañana 07-13, tarde 13-19, noche 19-07. SADOFE: desde el viernes a las 19
+// hasta el lunes a las 7 (el viernes de día es mañana o tarde).
 function turnoPorHora(dt, subnivel) {
   if (subnivel === 'Patrulla 4 AM') return 'Patrulla 4 AM';
   const h = dt.getHours() + dt.getMinutes() / 60;
   const dia = dt.getDay();
   const inicio = h < 7 ? (dia + 6) % 7 : dia;
-  const finde = (d) => d === 5 || d === 6 || d === 0;
-  if (h >= 19 || h < 7) return finde(inicio) ? 'Turno nocturno SADOFE' : 'Turno noche';
+  const finde = (d) => d === 6 || d === 0;
+  if (h >= 19 || h < 7) return inicio === 5 || finde(inicio) ? 'Turno nocturno SADOFE' : 'Turno noche';
   if (finde(dia)) return 'Turno diurno SADOFE';
   return h < 13 ? 'Turno mañana' : 'Turno tarde';
 }
 
+// Lo que el texto niega no se encontró: "no se visualizan manteros", "sin vendedores ni parrillas".
+// "Puesto sin permiso" no se toca.
+const QUE = '(?:manter[oa]s?|parrillas?|puestos?|vendedor(?:es|as?)?|ambulantes?|venta ambulante|artesan[oa]s?|comercios?|carros? cartoneros?|cartoneros?|food ?trucks?|mantas?)';
+const RE_NEGADO = new RegExp('\\b(?:no (?:se |hay |habia |hubo |encontramos |vemos |observamos |visualizamos )(?:(?:ha|han) )?(?:\\w+ )?|sin |ningun[ao]? |libre de )'
+  + '(?:(?:la |ningun |ninguna |mas )?(?:presencia|tipo) de )?(?:mas |ningun |ninguna )?' + QUE + '(?: ambulantes?)?(?:(?:\\s*,\\s*|\\s+(?:ni|y|o|e|u)\\s+)(?:tampoco )?(?:de )?' + QUE + '(?: ambulantes?)?)*', 'g');
+function sinNegados(texto) {
+  return sinAcentos(texto || '').replace(/\s+/g, ' ').replace(RE_NEGADO, ' ');
+}
+
 function subRelevamiento(texto) {
-  for (const [re, sub] of REGLAS_SUB) if (re.test(texto)) return sub;
+  const t = sinNegados(texto);
+  for (const [re, sub] of REGLAS_SUB) if (re.test(t)) return sub;
   return '';
+}
+
+// Lo que el formulario pide y el chat puede traer: observaciones, policía e inspector.
+// Solo se toma lo que el texto dice; la fuerza policial, solo si la nombra (DIR, DOUC, Barrial, Comunal).
+function extrasDeTexto(texto, direcciones) {
+  const limpio = String(texto || '').replace(/\s*<Se editó este mensaje\.?>/gi, '').replace(/@\u2068[^\u2069]*\u2069|@\d{6,}/g, '').replace(RE_INVIS, '');
+  const plano = (s) => norm(s).replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\b(av|avda|avenida|al|zona)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const dirs = (direcciones || []).map(plano).filter(Boolean);
+  const zonas = new Set([...POLIGONOS, ...Object.keys((root.CALLES_COMPARTIDAS || {}).sinDireccion || {})].map(plano));
+  const lineas = [];
+  for (const cruda of limpio.split(/\n/)) {
+    const l = cruda.replace(/\*/g, '').trim();
+    const p = plano(l);
+    if (!p || zonas.has(p) || dirs.includes(p)) continue;
+    if (/^(relevamiento|hoja de ruta|punto cronico|patrulla( \d+)?|no secuestro|secuestro|sin (incidencias?|novedades?))$/.test(p)) continue;
+    if (/^reclamo\b/.test(p) && l.length < 40) continue;
+    // Dirección y comentario en la misma línea: queda el comentario.
+    const d = dirs.find((x) => /\d$/.test(x) && p.startsWith(x + ' '));
+    const resto = d ? l.replace(/^.*?\d+\s*[,;.:()-]*\s*/, '') : l;
+    if (resto && !/^sin (incidencias?|novedades?)\.?$/i.test(resto)) lineas.push(resto);
+  }
+  const s = sinAcentos(limpio).replace(/\s+/g, ' ');
+  const policia = [];
+  if (/\bD\.?I\.?R\b/.test(limpio)) policia.push('DIR');
+  if (/\bdouc\b/.test(s)) policia.push('DOUC');
+  if (/\b(policia|personal|oficial(es)?|agentes?)\s+(de\s+(la\s+)?)?barrial|\bpolicia de barrio\b/.test(s)) policia.push('BARRIAL');
+  if (/\b(policia|personal|oficial(es)?|agentes?|comisaria)\s+(de\s+(la\s+)?)?(comunal|comuna|vecinal)\b/.test(s)) policia.push('COMUNAL');
+  const sinPolicia = /\b(sin|no contamos con|no hay) (personal |apoyo |presencia )?(de )?(la )?(policia|policial)/.test(s);
+  const insp = /^\s*\*?inspector(?:es|a|as)?\*?\s*:\s*(.+)$/im.exec(limpio);
+  return {
+    observaciones: lineas.join('. ').replace(/\.\s*\./g, '.').trim(),
+    policia: sinPolicia ? [] : policia,
+    policiaSinTipo: !sinPolicia && !policia.length && /\bpolici(a|al|as|ales)\b/.test(s),
+    inspector: insp ? insp[1].trim() : '',
+  };
 }
 
 function zonaDeTexto(texto, operativo) {
@@ -386,9 +433,9 @@ function aplicarReglasCalle(zona, dir, tipo) {
 
 // "¿Qué encontré?" de SISEP para un reclamo, según el texto del chat. Sin coincidencia: SIN INCIDENCIAS.
 function encontradoDeReclamo(texto) {
-  const s = sinAcentos(texto || '');
-  const reglas = [[/comida artesanal/, 'Comida artesanal'], [/food ?truck/, 'Food truck'], [/parrill/, 'Parrilla'],
-    [/mantero/, 'Mantero'], [/puesto sin permiso/, 'Puesto sin permiso'], [/puesto con permiso/, 'Puesto con permiso'],
+  const s = sinNegados(texto);
+  const reglas = [[/comida artesanal/, 'Comida artesanal'], [RE_FOOD, 'Food truck'], [/parrill/, 'Parrilla'],
+    [/manter[oa]|\bmantas?\b/, 'Mantero'], [/puesto sin permiso/, 'Puesto sin permiso'], [/puesto con permiso/, 'Puesto con permiso'],
     [/vendedor|ambulante/, 'Vendedor ambulante'], [/artesan/, 'Artesano'], [/comercio/, 'Comercio'], [/cartonero|carro/, 'Carro cartonero']];
   const r = reglas.find(([re]) => re.test(s));
   return r ? r[1] : 'SIN INCIDENCIAS';
@@ -411,6 +458,9 @@ function prepararFila(rep, cfg) {
   const notas = [];
   // Lo encontrado escrito al lado de la altura ("Ramos Mejía 1398 mantero") no es parte de la dirección.
   const pegado = d.direccion && d.direccion.match(/^(.*?\d+)\s*[,;.:]?\s+(?:(?:\d+|un|una|dos|tres)\s+)?((?:manteros?|parrillas?|puestos?|vendedor(?:es)?|food ?trucks?|artesan[oa]s?|comida artesanal|carros? cartoneros?|comercios?)\b.*)$/i);
+  // Lo mismo con un food truck escrito de cualquier manera.
+  const pegadoFood = !pegado && d.direccion && d.direccion.match(/^(.*?\d+)\s*[,;.:]?\s+(.+)$/);
+  if (pegadoFood && RE_FOOD.test(pegadoFood[2])) { d.direccion = pegadoFood[1].trim(); notas.push(`se quitó de la dirección: "${pegadoFood[2]}"`); }
   if (pegado) { d.direccion = pegado[1].trim(); notas.push(`se quitó de la dirección: "${pegado[2]}"`); }
   let observacion = d.observacion;
   if (!rep.texto && tieneFotos) observacion = 'Explicativa (foto sin texto)';
@@ -445,7 +495,7 @@ function prepararFila(rep, cfg) {
   if (avisoDir) notas.push(`no es una dirección (aviso): "${d.direccion}"`);
   let dir = avisoDir ? '' : d.direccion;
   let reglaCambio = false; // una regla fijó la altura (ej. tope 1700): no se le suma uno
-  if (cfg.reglas && zona && !avisoDir) {
+  if (cfg.reglas && !avisoDir) { // sin zona (Patrulla) solo aplican las reglas generales ('*')
     const r = aplicarReglasCalle(zona, dir, d.tipo);
     if (r) {
       notas.push(`regla de calle: "${dir || '(vacío)'}" → "${r.dir}" (${r.nota})`);
@@ -495,11 +545,18 @@ function prepararFila(rep, cfg) {
     : d.clasif === 'Evento' ? (/disuas/i.test(rep.texto) ? 'Disuasión' : 'Relevamiento sin incidencia')
     : d.clasif === 'Relevamiento' ? (subRelevamiento(rep.texto) || 'SIN INCIDENCIAS') : '';
 
+  const extras = extrasDeTexto(rep.texto, [d.direccion, dirOriginal, direccion]);
+  // Inspector: si el texto no lo dice, quien mandó el mensaje. Un teléfono sin agendar no es un nombre.
+  if (!extras.inspector) {
+    const quien = String(rep.remitente || '').replace(RE_INVIS, '').replace(/^~\s*/, '').trim();
+    if (/[a-záéíóúñ]/i.test(quien) && !/\d{6,}/.test(quien.replace(/[\s()+-]/g, ''))) extras.inspector = quien;
+  }
+
   return {
     id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
     turno: turnoPorHora(rep.dt, subnivel), zona, tipo: d.tipo, clasif: d.clasif, subclasif,
     acta: d.acta, articulos: d.articulos, bultos: d.bultos, fotos: rep.fotos, videos: rep.videos,
-    remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '', reclamo,
+    remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '', reclamo, extras,
   };
 }
 
@@ -595,6 +652,9 @@ function filasAJson(filas, chat) {
       zona: f.zona, tipo: f.tipo, clasif: f.clasif, subclasif: f.subclasif || '', acta: f.acta,
       articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
       remitente: f.remitente, texto: f.texto, reclamo: f.reclamo || null,
+      // Altura más cercana cuando la dirección es un cruce (SISEP puede no encontrarlo).
+      direccionAlt: / y /i.test(f.direccion || '') ? (((root.CALLES_COMPARTIDAS || {}).alturaDeCruce || (() => ''))(f.direccion) || f.direccionAlt || '') : '',
+      extras: f.extras || null,
     })),
   };
 }
