@@ -6,218 +6,415 @@
 <title>Conversor unificado · SISEP y Urbetrack</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,500..700,100&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f6f3fb; --surface: #ffffff; --line: #ebe5f4; --ink: #27223a; --ink-2: #4a4462; --muted: #7a7393;
-    --lilac: #8b72de; --lilac-deep: #6f56c4; --lilac-soft: #f1ecfe;
-    --mint: #2f7d6d; --mint-soft: #e6f5ef;
-    --peach: #b4582d; --peach-soft: #fdeee4;
-    --sky: #2f6d93; --sky-soft: #e5f2fb;
-    --rose: #9d2e5a; --rose-soft: #fde7ef;
-    --shadow: 0 1px 2px rgba(39, 34, 58, .04), 0 14px 34px -18px rgba(59, 42, 128, .22);
+    /* Superficies */
+    --bg: #f6f3fb;
+    --surface: #ffffff;
+    --surface-2: #faf8fd;
+    --line: #ebe5f4;
+    --line-2: #dcd3ec;
+    /* Texto */
+    --ink: #27223a;
+    --ink-2: #4a4462;
+    --muted: #7a7393;
+    /* Acento: lavanda */
+    --accent: #cdbdf7;
+    --accent-soft: #f1ecfe;
+    --accent-strong: #8b72de;
+    --accent-ink: #3b2a80;
+    /* Semánticos pastel */
+    --mint: #d6f2e4;   --mint-ink: #1d6845;   --mint-line: #b4e3cb;
+    --peach: #fde4d1;  --peach-ink: #924510;  --peach-line: #f8c9a6;
+    --rose: #fbdee5;   --rose-ink: #9c2e47;   --rose-line: #f4bccb;
+    --sky: #dbebfb;    --sky-ink: #235987;    --sky-line: #b7d5f3;
+    --stone: #efecf4;  --stone-ink: #6c6685;
+    /* Forma */
+    --r-lg: 22px;
+    --r-md: 14px;
+    --r-sm: 10px;
+    --shadow: 0 1px 2px rgba(39, 34, 58, .04), 0 12px 32px -16px rgba(59, 42, 128, .18);
+    --ring: 0 0 0 4px rgba(139, 114, 222, .22);
+    /* Tipografía */
     --f-ui: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --f-display: 'Fraunces', Georgia, serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
   }
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; min-height: 100vh; font: 16px/1.55 var(--f-ui); color: var(--ink);
-    background: radial-gradient(1200px 500px at 10% -10%, #efe7ff 0%, transparent 60%),
-                radial-gradient(900px 400px at 100% 0%, #e3f6ee 0%, transparent 55%), var(--bg);
+    margin: 0; font: 14px/1.55 var(--f-ui); color: var(--ink); background: var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 0% -10%, #ebe3fd 0%, transparent 60%),
+      radial-gradient(700px 420px at 100% 0%, #dff3ea 0%, transparent 55%),
+      radial-gradient(800px 500px at 60% 110%, #fde9dc 0%, transparent 55%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 1480px; margin: 0 auto; padding: 40px 40px 64px; }
+  .app { max-width: 1480px; margin: 0 auto; padding: 40px 24px 80px; }
 
-  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
-  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--lilac); }
-  h1 { margin: 0 0 6px; font: 600 40px/1.15 var(--f-display); font-variation-settings: 'SOFT' 100; }
-  .sub { margin: 0; color: var(--ink-2); max-width: 560px; }
-  .perfil-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; align-items: end; }
-  .perfil-grid select { width: 100%; }
-  .perfil-grid label { min-width: 0; }
-  .privacidad {
-    display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
-    background: var(--mint-soft); color: var(--mint); font-size: 13px; font-weight: 600;
+  /* ---------- Encabezado ---------- */
+  .top { display: grid; grid-template-columns: 1fr minmax(0, 440px); gap: 24px 48px; align-items: end; margin-bottom: 32px; }
+  .brand { display: flex; gap: 16px; align-items: center; }
+  .logo {
+    flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+    background: linear-gradient(140deg, #d9ccfb, #c4ecd9); color: var(--accent-ink);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6), var(--shadow);
+  }
+  .eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-strong); }
+  h1 { margin: 0; font: 600 34px/1.1 var(--f-display); font-variation-settings: 'SOFT' 100; letter-spacing: -.01em; }
+  h1 .arrow { color: var(--accent-strong); font-weight: 500; }
+  .lede { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 10px 4px 8px;
+    border-radius: 99px; background: var(--mint); color: var(--mint-ink); font-size: 12px; font-weight: 600;
   }
 
-  .card {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 28px 30px;
-    box-shadow: var(--shadow); margin-bottom: 18px;
+  /* ---------- Tarjetas y pasos ---------- */
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 24px; margin-bottom: 20px; box-shadow: var(--shadow); }
+  .step-head { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 20px; }
+  .step-head.between { justify-content: space-between; flex-wrap: wrap; }
+  .step-head .grow { display: flex; gap: 14px; align-items: flex-start; }
+  .step-num {
+    flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent-ink); font: 600 15px/1 var(--f-display);
   }
-  .paso { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
-  .num {
-    width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
-    background: var(--lilac-soft); color: var(--lilac-deep); font: 600 15px var(--f-display);
-  }
-  .paso h2 { margin: 0; font: 600 21px/1.2 var(--f-display); }
-  .paso small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; font-family: var(--f-ui); }
+  h2 { margin: 2px 0 2px; font: 600 19px/1.3 var(--f-display); font-variation-settings: 'SOFT' 100; }
+  .step-head p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; }
+  .two-col > .card { margin-bottom: 0; }
 
-  .row { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; }
-  label { font-size: 13px; font-weight: 600; color: var(--ink-2); display: flex; flex-direction: column; gap: 6px; min-width: 170px; }
-  label.check {
-    flex-direction: row; align-items: center; gap: 10px; min-width: 0; font-weight: 500; color: var(--ink);
-    background: var(--lilac-soft); border-radius: 14px; padding: 10px 14px; cursor: pointer;
-  }
-  label.check input { accent-color: var(--lilac); width: 16px; height: 16px; }
-
-  select, input[type=text], input[type=date] {
-    font: 500 14px var(--f-ui); color: var(--ink); background: #fff;
-    padding: 9px 12px; border: 1px solid #d9d1ea; border-radius: 12px; outline: none; transition: border-color .15s, box-shadow .15s;
-  }
-  select:focus, input:focus { border-color: var(--lilac); box-shadow: 0 0 0 4px rgba(139, 114, 222, .18); }
-
-  /* Carpeta: zona de soltar con borde punteado */
+  /* ---------- Zonas de carga ---------- */
+  .drops { display: grid; gap: 12px; }
   .drop {
-    flex: 1; min-width: 280px; display: flex; align-items: center; gap: 14px; padding: 18px 20px;
-    border: 2px dashed #cfc3ee; border-radius: 18px; background: linear-gradient(180deg, #fbf9ff, #f5f1ff);
+    position: relative; display: flex; gap: 14px; align-items: center; padding: 16px 18px;
+    border: 1.5px dashed var(--line-2); border-radius: var(--r-md); background: var(--surface-2);
+    cursor: pointer; transition: border-color .15s, background .15s, transform .15s;
   }
-  .drop .ico {
-    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none;
-    background: #fff; color: var(--lilac); box-shadow: var(--shadow);
+  .drop:hover { border-color: var(--accent-strong); background: var(--accent-soft); }
+  .drop:focus-within { border-color: var(--accent-strong); box-shadow: var(--ring); }
+  .drop.has-file { border-style: solid; border-color: var(--mint-line); background: #f3fbf7; }
+  .drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .drop-icon {
+    flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--surface); border: 1px solid var(--line); color: var(--accent-strong);
   }
-  .drop input[type=file] { font: 500 13px var(--f-ui); color: var(--ink-2); }
-  .drop input[type=file]::file-selector-button {
-    font: 600 13px var(--f-ui); border: 0; border-radius: 999px; padding: 8px 14px; margin-right: 10px;
-    background: var(--lilac); color: #fff; cursor: pointer;
-  }
-  .drop input[type=file]::file-selector-button:hover { background: var(--lilac-deep); }
-  #chatInfo { font-size: 13px; color: var(--ink-2); }
-  #chatInfo:empty { display: none; }
+  .drop.has-file .drop-icon { color: var(--mint-ink); border-color: var(--mint-line); background: var(--mint); }
+  .drop-text { display: flex; flex-direction: column; min-width: 0; }
+  .drop-title { font-weight: 600; }
+  .drop-hint { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drop.has-file .drop-hint { color: var(--mint-ink); font-weight: 500; }
+  .opt { font-style: normal; font-weight: 500; font-size: 11.5px; color: var(--muted); background: var(--stone); padding: 1px 7px; border-radius: 99px; margin-left: 6px; }
 
-  .chip-ok { background: var(--mint-soft); color: var(--mint); }
+  /* ---------- Formularios ---------- */
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+  select, input[type=text], input[type=number] {
+    font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2);
+    border-radius: var(--r-sm); padding: 9px 12px; min-height: 40px; transition: border-color .15s, box-shadow .15s;
+  }
+  select {
+    appearance: none; -webkit-appearance: none; padding-right: 36px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237a7393' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  select:hover, input[type=text]:hover, input[type=number]:hover { border-color: #c6bbdc; }
+  select:focus, input:focus { outline: none; border-color: var(--accent-strong); box-shadow: var(--ring); }
+  .suffix { position: relative; }
+  .suffix input { width: 100%; padding-right: 48px; }
+  .suffix span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
 
-  /* Resumen */
-  .chips { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 0; }
-  .chip { padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-  .c-lila { background: var(--lilac-soft); color: var(--lilac-deep); }
-  .c-menta { background: var(--mint-soft); color: var(--mint); }
-  .c-durazno { background: var(--peach-soft); color: var(--peach); }
-  .c-cielo { background: var(--sky-soft); color: var(--sky); }
-  #avisos { margin-top: 12px; font-size: 13px; color: var(--ink-2); }
+  .toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+  .toggle {
+    position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); cursor: pointer; transition: background .15s;
+  }
+  .toggle:hover { background: var(--accent-soft); }
+  .toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch { flex: none; position: relative; width: 38px; height: 22px; margin-top: 1px; border-radius: 99px; background: var(--line-2); transition: background .2s; }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(39, 34, 58, .2); transition: transform .2s cubic-bezier(.3, .7, .4, 1);
+  }
+  .toggle input:checked + .switch { background: var(--accent-strong); }
+  .toggle input:checked + .switch::after { transform: translateX(16px); }
+  .toggle input:focus-visible + .switch { box-shadow: var(--ring); }
+  .toggle b { display: block; font-weight: 600; font-size: 13.5px; }
+  .toggle small { display: block; color: var(--muted); font-size: 12.5px; }
+
+  /* ---------- Botones ---------- */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 var(--f-ui); border: 0; border-radius: 12px;
+    padding: 12px 18px; min-height: 44px; cursor: pointer; transition: transform .12s, box-shadow .15s, background .15s;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn:focus-visible { outline: none; box-shadow: var(--ring); }
+  .btn-primary { background: var(--accent-strong); color: #fff; box-shadow: 0 6px 16px -8px rgba(139, 114, 222, .8); }
+  .btn-primary:hover { background: #7a60d3; }
+  .btn-ghost {
+    background: var(--surface); color: var(--accent-ink); border: 1px solid var(--line-2);
+    padding: 6px 10px; min-height: 0; font-size: 12px; border-radius: 8px; margin-top: 6px; font-weight: 600;
+  }
+  .btn-ghost:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+  .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; cursor: pointer; }
+  .check small { color: var(--muted); }
+  input[type=checkbox] { accent-color: var(--accent-strong); width: 16px; height: 16px; cursor: pointer; }
+
+  /* ---------- Resumen ---------- */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stats:empty { display: none; }
+  .stat { padding: 14px 16px; border-radius: var(--r-md); background: var(--stone); border: 1px solid transparent; }
+  .stat-n { display: block; font: 600 28px/1.1 var(--f-display); font-variation-settings: 'SOFT' 100; }
+  .stat-l { font-size: 12.5px; font-weight: 600; opacity: .85; }
+  .stat.s-total { background: var(--accent-soft); color: var(--accent-ink); border-color: #e2d9fb; }
+  .stat.s-lista { background: var(--mint); color: var(--mint-ink); border-color: var(--mint-line); }
+  .stat.s-revisar { background: var(--peach); color: var(--peach-ink); border-color: var(--peach-line); }
+  .stat.s-nocarga { background: var(--stone); color: var(--stone-ink); }
+  .stat.s-altura { background: var(--sky); color: var(--sky-ink); border-color: var(--sky-line); }
+
+  .aviso {
+    display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; margin-bottom: 16px; border-radius: var(--r-md);
+    background: #fff6ee; border: 1px solid var(--peach-line); color: var(--peach-ink); font-size: 13.5px;
+  }
+  .aviso svg { flex: none; margin-top: 2px; }
+
+  /* ---------- Tabla ---------- */
+  .table-wrap { margin-top: 20px; border: 1px solid var(--line); border-radius: var(--r-md); overflow: auto; max-height: 72vh; background: var(--surface); }
+  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
+  th {
+    position: sticky; top: 0; z-index: 1; text-align: left; white-space: nowrap; padding: 11px 12px;
+    background: #f8f6fc; color: var(--muted); font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    border-bottom: 1px solid var(--line);
+  }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr { transition: background .12s; }
+  tbody tr:hover { background: #fcfbfe; }
+  tbody tr.r-revisar td:first-child { box-shadow: inset 3px 0 0 var(--peach-line); }
+  tbody tr.r-lista td:first-child { box-shadow: inset 3px 0 0 var(--mint-line); }
+  tbody tr.r-nocarga { color: var(--muted); }
+  tbody tr.r-nocarga td { background: #fbfafc; }
+  td.num { color: var(--muted); font-family: var(--f-mono); font-size: 12px; }
+  td.fecha { white-space: nowrap; font-family: var(--f-mono); font-size: 12px; color: var(--ink-2); }
+  td input[type=text], td select { width: 100%; min-height: 34px; padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  td select { padding-right: 30px; background-position: right 9px center; }
+  td.c-dir { min-width: 200px; }
+  td.c-sel { min-width: 160px; }
+  td.c-acta { min-width: 120px; }
+  td.c-acta input { font-family: var(--f-mono); font-size: 12.5px; }
+  td.c-notas { min-width: 240px; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .lista { background: var(--mint); color: var(--mint-ink); }
+  .revisar { background: var(--peach); color: var(--peach-ink); }
+  .nocarga { background: var(--stone); color: var(--stone-ink); }
+  .fotos { display: inline-grid; place-items: center; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 8px; background: var(--sky); color: var(--sky-ink); font-weight: 600; font-size: 12px; }
+  .fotos.cero { background: var(--rose); color: var(--rose-ink); }
+  .err { display: flex; gap: 6px; color: var(--rose-ink); font-size: 12.5px; line-height: 1.45; margin-bottom: 4px; }
+  .err::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: #e98aa1; margin-top: 6px; }
+  .nota { color: var(--muted); font-size: 12px; line-height: 1.45; padding: 4px 8px; margin-bottom: 4px; border-radius: 6px; background: var(--surface-2); border-left: 2px solid var(--sky-line); }
+
+  .empty { text-align: center; padding: 48px 24px; margin-top: 20px; border: 1.5px dashed var(--line-2); border-radius: var(--r-md); color: var(--muted); background: var(--surface-2); }
+  .empty-icon { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 18px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); }
+  .empty b { display: block; color: var(--ink); font: 600 17px/1.3 var(--f-display); margin-bottom: 4px; }
+
+  @media (max-width: 900px) {
+    .top, .two-col { grid-template-columns: 1fr; }
+    .two-col > .card { margin-bottom: 20px; }
+  }
+  @media (max-width: 560px) {
+    .app { padding: 24px 16px 56px; }
+    h1 { font-size: 28px; }
+    .card { padding: 18px; border-radius: 18px; }
+    .btn-primary { width: 100%; justify-content: center; }
+  }
+
+  /* ---------- Propio de la unificada ---------- */
+  .chip-info { display: block; margin-top: 2px; }
+  input[type=date] {
+    font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-2);
+    border-radius: var(--r-sm); padding: 8px 12px; min-height: 40px;
+  }
+  .filtro { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+  .filtro .btn-ghost { margin: 0; min-height: 40px; font-size: 13px; padding: 8px 14px; border-radius: var(--r-sm); }
+  .btn:disabled { background: #e3dcef; color: #8d85a3; box-shadow: none; cursor: default; }
+  .btn-menta { background: #2f7d6d; color: #fff; box-shadow: 0 6px 16px -8px rgba(47, 125, 109, .8); }
+  .btn-menta:hover:not(:disabled) { background: #276a5c; }
+  #avisos {
+    padding: 12px 14px; margin-bottom: 16px; border-radius: var(--r-md); font-size: 13.5px;
+    background: var(--accent-soft); border: 1px solid #e2d9fb; color: var(--accent-ink);
+  }
+  #avisos.alerta { background: #fff6ee; border-color: var(--peach-line); color: var(--peach-ink); max-height: 130px; overflow: auto; }
   #avisos:empty { display: none; }
-  #avisos.alerta { color: var(--rose); background: var(--rose-soft); border-radius: 12px; padding: 10px 14px; }
-
-  .barra { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
-  .barra .grow { flex: 1; }
-  button {
-    font: 600 14px var(--f-ui); padding: 11px 18px; border: 0; border-radius: 999px; cursor: pointer;
-    background: linear-gradient(135deg, var(--lilac), #a18ce8); color: #fff; box-shadow: 0 8px 18px -10px rgba(111, 86, 196, .7);
-    transition: transform .12s, filter .12s;
+  a.stat { text-decoration: none; transition: transform .12s; }
+  a.stat:hover { transform: translateY(-1px); }
+  a.stat:focus-visible { outline: none; box-shadow: var(--ring); }
+  /* Un bloque por estado */
+  .bloque { border-top: 5px solid var(--line-2); scroll-margin-top: 12px; }
+  .bloque.b-revisar { border-top-color: #f0a877; }
+  .bloque.b-nocarga { border-top-color: #c9c3d8; }
+  .bloque.b-lista { border-top-color: #7fcba5; }
+  .bloque .step-head { margin-bottom: 0; }
+  .bloque .step-num { min-width: 40px; width: auto; height: 40px; padding: 0 10px; border-radius: 12px; font-size: 18px; }
+  .b-revisar .step-num { background: var(--peach); color: var(--peach-ink); }
+  .b-nocarga .step-num { background: var(--stone); color: var(--stone-ink); }
+  .b-lista .step-num { background: var(--mint); color: var(--mint-ink); }
+  .bloque .table-wrap { max-height: 64vh; }
+  .sin-filas { margin: 16px 0 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-2); color: var(--muted); font-size: 13.5px; }
+  td.c-notas { min-width: 250px; max-width: 340px; }
+  td.c-sel { min-width: 158px; }
+  td.fecha { white-space: normal; min-width: 104px; }
+  .mensaje {
+    color: var(--ink-2); font-size: 12.5px; line-height: 1.45; margin-bottom: 4px; overflow-wrap: anywhere;
+    max-height: 5.8em; overflow: auto;
   }
-  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.04); }
-  button:disabled { background: #e3dcef; color: #9d95b3; box-shadow: none; cursor: default; }
-  button.sec { background: #fff; color: var(--lilac-deep); border: 1px solid #d9d1ea; box-shadow: none; }
-  button.sec:hover:not(:disabled) { background: var(--lilac-soft); }
-  button.menta { background: linear-gradient(135deg, #3f9a86, #6cc2ad); box-shadow: 0 8px 18px -10px rgba(47, 125, 109, .7); }
-  .fechas label { min-width: 150px; }
-
-  /* Tabla */
-  .tabla-wrap { overflow: auto; max-height: 72vh; border-radius: 14px; border: 1px solid var(--line); }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; background: #fff; }
-  thead th {
-    position: sticky; top: 0; z-index: 1; background: #faf8ff; color: var(--ink-2); font-weight: 700; font-size: 12px;
-    text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--line);
-  }
-  td { padding: 10px 12px; border-bottom: 1px solid #f1edf8; vertical-align: top; }
-  tbody tr:hover td { background: #fbf9ff; }
-  tbody tr:nth-child(even) td { background: #fdfcff; }
-  tbody tr:hover td { background: #f7f3ff; }
-  td input[type=text] { width: 100%; min-width: 150px; padding: 7px 10px; border-radius: 10px; font-size: 13px; }
-  td select { padding: 7px 8px; border-radius: 10px; font-size: 13px; max-width: 220px; }
-  td input[type=checkbox] { accent-color: var(--lilac); width: 17px; height: 17px; }
-
-  .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
-  .lista { background: var(--mint-soft); color: var(--mint); }
-  .revisar { background: var(--peach-soft); color: var(--peach); }
-  .nocarga { background: #efeaf7; color: var(--muted); }
-  .err { color: var(--rose); font-size: 12px; background: var(--rose-soft); border-radius: 8px; padding: 3px 8px; margin: 2px 0; display: inline-block; }
-  .nota { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  td:last-child { min-width: 260px; max-width: 360px; font-size: 12px; }
-  .vacio { text-align: center; padding: 42px 16px; color: var(--muted); }
-  .vacio b { display: block; font: 600 18px var(--f-display); color: var(--ink-2); margin-bottom: 4px; }
+  .etiqueta { display: inline-block; padding: 3px 10px; border-radius: 99px; background: var(--sky); color: var(--sky-ink); font-size: 12px; font-weight: 600; }
   .oculta { display: none; }
-  tr.grupo td { background: #f5f1fc; color: var(--lilac-deep); font-weight: 700; font-size: 13px; letter-spacing: .02em; padding: 12px 12px 8px; border-bottom: 1px solid #e5dcf5; }
-  tr.grupo-revisar td { background: var(--peach-soft); color: var(--peach); }
-  tr.grupo-no-se-carga td { background: #efeaf7; color: var(--muted); }
-  tr.grupo-lista td { background: var(--mint-soft); color: var(--mint); }
-
-  .pie { text-align: center; color: var(--muted); font-size: 13px; margin-top: 26px; }
-  @media (max-width: 900px) { main { padding: 24px 16px 40px; } h1 { font-size: 30px; } }
-  @media (max-width: 640px) { .card { padding: 18px; } }
 </style>
 </head>
 <body>
-<main>
-<header>
-  <div>
-    <p class="eyebrow">Herramienta de carga</p>
-    <h1>Conversor unificado</h1>
-    <p class="sub">Elegí la carpeta del chat una sola vez. Lo que corrijas en la tabla sale en las dos descargas.</p>
-  </div>
-  <span class="privacidad">🔒 Todo se procesa en tu navegador</span>
-</header>
+<a href="../index.html" style="display:inline-flex;align-items:center;gap:6px;margin:20px 0 0 max(24px, calc(50% - 740px));padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #ebe5f4;color:#3b2a80;font:600 13px/1 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;">← Volver al inicio</a>
+<div class="app">
 
-<section class="card">
-  <div class="paso"><span class="num">1</span><h2>Carpeta del chat<small>El .txt del chat y las fotos, todo en la misma carpeta</small></h2></div>
-  <div class="row">
-    <div class="drop">
-      <span class="ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
-      <input type="file" id="carpeta" webkitdirectory multiple>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5l4 6h7"/><path d="M4 18h5l4-6"/><path d="m17 9 3 3-3 3"/></svg></span>
+    <div>
+      <p class="eyebrow">Herramientas GCBA · SISEP y Urbetrack</p>
+      <h1>Conversor unificado</h1>
     </div>
   </div>
-  <div id="chatInfo" class="nota" style="margin-top:10px"></div>
-</section>
+  <div>
+    <p class="lede">Elegí la carpeta del chat una sola vez. Lo que corrijas en las tablas sale en las dos descargas.</p>
+    <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Todo se procesa en tu navegador</span>
+  </div>
+</header>
 
-<section class="card">
-  <div class="paso"><span class="num">2</span><h2>Perfil del operativo<small>Se aplica a todas las filas del chat</small></h2></div>
-  <div class="perfil-grid">
-    <label>Operativo
-      <select id="operativo">
-        <option>Venta ilegal</option><option>Evento masivo</option><option>Partido de fútbol</option>
-      </select>
-    </label>
-    <label id="lblSubnivel">Subnivel
-      <select id="subnivel"><option>Polígono</option><option>Patrulla</option></select>
-    </label>
-    <label id="lblZona">Zona para todo el chat
-      <select id="zona"></select>
-    </label>
-  </div>
-  <div class="row" style="margin-top:18px">
-    <label class="check"><input type="checkbox" id="reglas" checked> Reglas de calles por zona</label>
-    <label class="check"><input type="checkbox" id="altura" checked> Altura en 00 → una más</label>
-    <label class="check"><input type="checkbox" id="usig" checked> Verificar calles en USIG</label>
-  </div>
-</section>
+<div class="two-col">
+  <section class="card">
+    <div class="step-head">
+      <span class="step-num">1</span>
+      <div><h2>Carpeta del chat</h2><p>El .txt del chat y las fotos, todo en la misma carpeta.</p></div>
+    </div>
+    <div class="drops">
+      <label class="drop" id="dropCarpeta">
+        <input type="file" id="carpeta" webkitdirectory multiple>
+        <span class="drop-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+        <span class="drop-text">
+          <span class="drop-title">Elegir carpeta</span>
+          <span class="drop-hint" id="chatInfo">Todavía no hay carpeta elegida</span>
+        </span>
+      </label>
+    </div>
+  </section>
 
-<section class="card">
-  <div class="paso"><span class="num">3</span><h2>Revisar y descargar<small>Corregí en la tabla lo que haga falta antes de descargar</small></h2></div>
-  <div class="barra">
-    <div class="chips" id="resumen" style="flex:1"></div>
+  <section class="card">
+    <div class="step-head">
+      <span class="step-num">2</span>
+      <div><h2>Perfil del operativo</h2><p>Se aplica a todas las filas del chat.</p></div>
+    </div>
+    <div class="grid">
+      <label class="field"><span class="field-label">Operativo</span>
+        <select id="operativo"><option>Venta ilegal</option><option>Evento masivo</option><option>Partido de fútbol</option></select>
+      </label>
+      <label class="field" id="lblSubnivel"><span class="field-label">Subnivel</span>
+        <select id="subnivel"><option>Polígono</option><option>Patrulla</option></select>
+      </label>
+      <label class="field" id="lblZona"><span class="field-label">Zona para todo el chat</span>
+        <select id="zona"></select>
+      </label>
+    </div>
+    <div class="toggles">
+      <label class="toggle"><input type="checkbox" id="reglas" checked><span class="switch"></span>
+        <span><b>Reglas de calles por zona</b><small>Corrige direcciones según Urbetrack y el manual</small></span></label>
+      <label class="toggle"><input type="checkbox" id="altura" checked><span class="switch"></span>
+        <span><b>Altura en 00 → una más</b><small>3200 se carga como 3201</small></span></label>
+      <label class="toggle"><input type="checkbox" id="usig" checked><span class="switch"></span>
+        <span><b>Verificar calles en USIG</b><small>Necesita internet</small></span></label>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:20px">
+  <div class="step-head between">
+    <div class="grow">
+      <span class="step-num">3</span>
+      <div><h2>Revisión y descarga</h2><p>Corregí primero las que están para revisar. Cada fila pasa sola a su bloque cuando queda bien.</p></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-menta" id="descargarSisep" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> SISEP (JSON)</button>
+      <button class="btn btn-primary" id="descargarUrbe" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Urbetrack (Excel)</button>
+    </div>
   </div>
+
+  <div id="resumen" class="stats"></div>
   <div id="avisos"></div>
-  <div class="barra" style="margin-top:16px">
-    <label class="fechas">Desde <input type="date" id="desde"></label>
-    <label class="fechas">Hasta <input type="date" id="hasta"></label>
-    <button class="sec" id="limpiarFechas">Quitar filtro</button>
-    <span class="grow"></span>
-    <button class="menta" id="descargarSisep" disabled>Descargar para SISEP (JSON)</button>
-    <button id="descargarUrbe" disabled>Descargar para Urbetrack (Excel)</button>
+
+  <div class="filtro" id="filtro" hidden>
+    <label class="field"><span class="field-label">Desde</span><input type="date" id="desde"></label>
+    <label class="field"><span class="field-label">Hasta</span><input type="date" id="hasta"></label>
+    <button class="btn btn-ghost" id="limpiarFechas">Quitar filtro</button>
+  </div>
+
+  <div class="empty" id="vacio">
+    <div class="empty-icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></div>
+    <b>Todavía no hay reportes</b>
+    Elegí la carpeta en el paso 1 y las filas aparecen acá.
   </div>
 </section>
 
-<section class="card" style="padding:0; overflow:hidden">
-  <div class="tabla-wrap">
+<div id="bloques">
+
+<section class="card bloque b-revisar" id="bloque-revisar" hidden>
+  <div class="step-head">
+    <span class="step-num" id="n-revisar">0</span>
+    <div><h2>Para revisar</h2><p>Les falta algo o hay un dato dudoso. El motivo está debajo de cada mensaje.</p></div>
+  </div>
+  <p class="sin-filas" id="vacio-revisar" hidden>No queda nada para revisar.</p>
+  <div class="table-wrap" id="tabla-revisar">
     <table>
-      <thead>
-        <tr><th>#</th><th>Estado</th><th>Cargar</th><th>Fecha y hora</th><th>Dirección</th><th>Tipo</th><th>Qué encontré</th><th>Zona</th><th>Acta</th><th>Fotos</th><th>Notas / errores</th></tr>
-      </thead>
-      <tbody id="cuerpo"><tr><td colspan="11" class="vacio"><b>Todavía no hay chat cargado</b>Elegí la carpeta en el paso 1 y las filas aparecen acá.</td></tr></tbody>
+      <thead><tr><th>#</th><th>Cargar</th><th>Fecha y hora</th><th>Mensaje y motivo</th><th>Dirección</th><th>Tipo</th><th>Qué encontré</th><th>Zona</th><th>Acta</th><th>Fotos</th></tr></thead>
+      <tbody id="cuerpo-revisar"></tbody>
     </table>
   </div>
 </section>
 
-<p class="pie">Las reglas de calles viven en <code>compartido/calles.js</code>: una corrección vale para todas las herramientas.</p>
-</main>
+<section class="card bloque b-nocarga" id="bloque-nocarga" hidden>
+  <div class="step-head">
+    <span class="step-num" id="n-nocarga">0</span>
+    <div><h2>No se cargan</h2><p>Quedan afuera de las descargas. Si alguna va, tildá “Cargar” y completá lo que falte.</p></div>
+  </div>
+  <p class="sin-filas" id="vacio-nocarga" hidden>No hay filas afuera.</p>
+  <div class="table-wrap" id="tabla-nocarga">
+    <table>
+      <thead><tr><th>#</th><th>Cargar</th><th>Fecha y hora</th><th>Mensaje y motivo</th><th>Dirección</th><th>Tipo</th><th>Qué encontré</th><th>Zona</th><th>Acta</th><th>Fotos</th></tr></thead>
+      <tbody id="cuerpo-nocarga"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card bloque b-lista" id="bloque-lista" hidden>
+  <div class="step-head">
+    <span class="step-num" id="n-lista">0</span>
+    <div><h2>Listas para cargar</h2><p>Están completas, no hace falta tocarlas.</p></div>
+  </div>
+  <p class="sin-filas" id="vacio-lista" hidden>Todavía no hay filas listas.</p>
+  <div class="table-wrap" id="tabla-lista">
+    <table>
+      <thead><tr><th>#</th><th>Cargar</th><th>Fecha y hora</th><th>Mensaje y motivo</th><th>Dirección</th><th>Tipo</th><th>Qué encontré</th><th>Zona</th><th>Acta</th><th>Fotos</th></tr></thead>
+      <tbody id="cuerpo-lista"></tbody>
+    </table>
+  </div>
+</section>
+</div>
+
+</div>
 
 <script src="../compartido/calles.js"></script>
 <script src="../sisep/vna-logica.js"></script>
@@ -316,6 +513,8 @@
     return (!desde || iso >= desde) && (!hasta || iso <= hasta);
   }
 
+  const claseDe = (f) => (f.estado === 'lista' ? 'lista' : f.estado === 'revisar' ? 'revisar' : 'nocarga');
+
   function renderTabla() {
     if (!filas.length) return;
     const zonas = VNA.ZONAS_POR_OPERATIVO[$('operativo').value] || [];
@@ -323,62 +522,57 @@
     const filasHtml = filas.map((f, i) => {
       if (f.urbe) {
         const notasU = f.errores.map((e) => `<div class="err">${esc(e)}</div>`).join('');
-        return `<tr class="${visible(f) ? '' : 'oculta'}" data-i="${i}">
-        <td>${f.id}</td>
-        <td><span class="pill ${f.estado === 'lista' ? 'lista' : f.estado === 'revisar' ? 'revisar' : 'nocarga'}">${esc(f.estado)}</span></td>
+        return `<tr class="r-${claseDe(f)}${visible(f) ? '' : ' oculta'}" data-i="${i}">
+        <td class="num">${f.id}</td>
         <td><input type="checkbox" data-k="incluir" ${f.incluir ? 'checked' : ''}></td>
-        <td>${stampDe(f.fecha)}</td>
-        <td class="nota">${esc(f.texto)}</td>
-        <td><span class="chip c-cielo">${esc(String(f.texto || '').split(' / ')[0])}</span></td>
-        <td>${esc(String(f.texto || '').split(' / ')[1] || '')}</td>
-        <td>${esc(((f.filasUrb || [])[0] || {}).direccion || '')}</td><td></td>
-        <td>${(f.fotos || []).length}</td>
-        <td>${notasU}</td>
+        <td class="fecha">${stampDe(f.fecha)}</td>
+        <td class="c-notas"><div class="mensaje">${esc(f.texto)}</div>${notasU}</td>
+        <td>${esc(((f.filasUrb || [])[0] || {}).direccion || '')}</td>
+        <td><span class="etiqueta">${esc(String(f.texto || '').split(' / ')[0])}</span></td>
+        <td></td><td>${esc(String(f.texto || '').split(' / ')[1] || '')}</td>
+        <td></td>
+        <td><span class="fotos${(f.fotos || []).length ? '' : ' cero'}">${(f.fotos || []).length}</span></td>
       </tr>`;
       }
       const subs = f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
-      const notas = [...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
+      const notas = [...(!f.incluir && f.observacion ? [`<div class="err">${esc(f.observacion)}</div>`] : []), ...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
       const manual = f.tipo && f.tipo !== 'No secuestro' && f.tipo !== 'Reclamo' ?`<div class="nota">${esc(f.tipo)}: en SISEP se carga a mano</div>` : '';
-      return `<tr class="${visible(f) ? '' : 'oculta'}" data-i="${i}">
-        <td>${f.id}</td>
-        <td><span class="pill ${f.estado === 'lista' ? 'lista' : f.estado === 'revisar' ? 'revisar' : 'nocarga'}">${esc(f.estado)}</span></td>
+      return `<tr class="r-${claseDe(f)}${visible(f) ? '' : ' oculta'}" data-i="${i}">
+        <td class="num">${f.id}</td>
         <td><input type="checkbox" data-k="incluir" ${f.incluir ? 'checked' : ''}></td>
-        <td>${stampDe(f.fecha)}</td>
-        <td><input type="text" data-k="direccion" value="${esc(f.direccion)}"></td>
-        <td><select data-k="tipo">${['', ...VNA.TIPOS].map((t) => `<option ${t === f.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
-        <td><select data-k="subclasif"><option></option>${subs.map((t) => `<option ${t === f.subclasif ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
-        <td><select data-k="zona">${sinZona ? '<option value="">—</option>' : '<option value=""></option>' + zonas.map((z) => `<option ${z === f.zona ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></td>
-        <td><input type="text" data-k="acta" value="${esc(f.acta)}"></td>
-        <td>${(f.fotos || []).length}</td>
-        <td>${notas}${manual}</td>
+        <td class="fecha">${stampDe(f.fecha)}</td>
+        <td class="c-notas"><div class="mensaje">${esc(String(f.texto || '').replace(/\s*\n\s*/g, ' / ') || '(sin texto)')}</div>${notas}${manual}</td>
+        <td class="c-dir"><input type="text" data-k="direccion" value="${esc(f.direccion)}"></td>
+        <td class="c-sel"><select data-k="tipo">${['', ...VNA.TIPOS].map((t) => `<option ${t === f.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
+        <td class="c-sel"><select data-k="subclasif"><option></option>${subs.map((t) => `<option ${t === f.subclasif ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
+        <td class="c-sel"><select data-k="zona">${sinZona ? '<option value="">—</option>' : '<option value=""></option>' + zonas.map((z) => `<option ${z === f.zona ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></td>
+        <td class="c-acta"><input type="text" data-k="acta" value="${esc(f.acta)}"></td>
+        <td><span class="fotos${(f.fotos || []).length ? '' : ' cero'}">${(f.fotos || []).length}</span></td>
       </tr>`;
     });
-    // Agrupadas: para cargar, para revisar y no se cargan, cada una con su título.
-    const orden = { 'lista': 0, 'revisar': 1, 'no se carga': 2 };
-    const etiquetas = { 'lista': 'Para cargar', 'revisar': 'Para revisar', 'no se carga': 'No se cargan' };
-    const idx = filas.map((f, i) => i).sort((a, b) => (orden[filas[a].estado] ?? 3) - (orden[filas[b].estado] ?? 3) || a - b);
-    let html = '', ultimo = null;
-    for (const i of idx) {
-      const e = filas[i].estado;
-      if (e !== ultimo) {
-        const n = filas.filter((x) => x.estado === e).length;
-        html += `<tr class="grupo grupo-${e.replace(/\s+/g, '-')}"><td colspan="11">${etiquetas[e] || e} · ${n}</td></tr>`;
-        ultimo = e;
-      }
-      html += filasHtml[i];
+    // Un bloque por estado: para revisar, no se cargan y listas.
+    for (const k of ['revisar', 'nocarga', 'lista']) {
+      const idx = filas.map((f, i) => i).filter((i) => claseDe(filas[i]) === k);
+      const n = idx.filter((i) => visible(filas[i])).length;
+      $('cuerpo-' + k).innerHTML = idx.map((i) => filasHtml[i]).join('');
+      $('n-' + k).textContent = n;
+      $('tabla-' + k).hidden = !n;
+      $('vacio-' + k).hidden = !!n;
+      $('bloque-' + k).hidden = false;
     }
-    $('cuerpo').innerHTML = html;
+    $('vacio').hidden = true;
+    $('filtro').hidden = false;
     actualizarResumen();
   }
 
   function actualizarResumen() {
-    const incl = filas.filter((f) => f.incluir);
     const { salida, fallos } = filasUrbetrack();
-    $('resumen').innerHTML =
-      `<span class="chip c-lila">Reportes ${filas.length}</span>` +
-      `<span class="chip c-menta">Para cargar ${incl.length}</span>` +
-      `<span class="chip c-durazno">SISEP ${filasSisep().length}</span>` +
-      `<span class="chip c-cielo">Urbetrack ${salida.length} filas</span>`;
+    const cuantas = (e) => filas.filter((f) => f.estado === e && visible(f)).length;
+    const stat = (cls, n, l, ir) => `<${ir ? `a href="#bloque-${ir}"` : 'div'} class="stat ${cls}"><span class="stat-n">${n}</span><span class="stat-l">${l}</span></${ir ? 'a' : 'div'}>`;
+    $('resumen').innerHTML = !filas.length ? '' :
+      stat('s-revisar', cuantas('revisar'), 'Para revisar', 'revisar') + stat('s-nocarga', cuantas('no se carga'), 'No se cargan', 'nocarga') +
+      stat('s-lista', cuantas('lista'), 'Listas para cargar', 'lista') +
+      stat('s-total', filasSisep().length, 'Salen para SISEP') + stat('s-altura', salida.length, 'Salen para Urbetrack');
     $('avisos').innerHTML = fallos.length ? 'No pasan a Urbetrack: ' + fallos.map(esc).join(' · ') : '';
     $('avisos').classList.toggle('alerta', fallos.length > 0);
     $('descargarSisep').disabled = !filas.length || corriendoUsig;
@@ -531,6 +725,7 @@
     chatTexto = await txt.text();
     nombresFotos = new Set(archivos.filter((f) => IMG_RE.test(f.name)).map((f) => f.name.toLowerCase()));
     $('chatInfo').textContent = `${chatNombre} · ${nombresFotos.size} archivos en la carpeta`;
+    $('dropCarpeta').classList.add('has-file');
 
     // Título del chat (Venta ilegal): "patrulla" → subnivel Patrulla; una zona del polígono → zona del chat.
     if (esVenta()) {
@@ -555,7 +750,7 @@
   ['zona', 'reglas', 'altura', 'usig'].forEach((id) => $(id).addEventListener('change', () => { if (id === 'zona') zonaDeTitulo = false; convertir(); }));
 
   // Tabla: cada cambio actualiza la fila y se usa en las dos descargas.
-  $('cuerpo').addEventListener('change', (ev) => {
+  $('bloques').addEventListener('change', (ev) => {
     const tr = ev.target.closest('tr[data-i]');
     if (!tr) return;
     const f = filas[Number(tr.dataset.i)];
