@@ -80,7 +80,10 @@
     'Alberto Gerchunoff', 'Rogelio Yrurtia', 'Lincoln', 'Arenales', 'Nueva York', 'Brandsen',
     'Medrano', 'Bartolomé Mitre', 'Varela', 'Crisóstomo Álvarez', "O'Higgins", 'Juramento', 'Castañares', 'Defensa', 'Leopoldo Marechal', 'Franklin', 'Monteagudo', 'Patagones', 'Conde', 'Pedro de Mendoza',
     'Chile', 'Belgrano', 'Independencia', 'Estados Unidos', 'Asamblea', 'Guillermo Udaondo', 'Libertador', 'Azcuenaga', 'Larrea',
-    'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Pepirí', 'Eva Perón'];
+    'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Pepirí', 'Eva Perón',
+    // Palermo, Colegiales y alrededores (nombres de USIG)
+    'Córdoba', 'Santa Fe', 'Cabildo', 'Coronel Díaz', 'Jerónimo Salguero', 'Mario Bravo', 'Scalabrini Ortiz', 'Niceto Vega', 'Juan B Justo', 'Luis María Campos',
+    'Federico Lacroze', 'Crámer', 'Casares', 'Adolfo Berro', 'República Árabe Siria', 'Tagle', 'Zabala', 'Honduras', 'Armenia', 'Costa Rica', 'Vilela', 'Irala', 'Rodríguez Peña'];
   // Calles que el operador confirmó en el callejero de CABA aunque USIG no las tenga.
   // Dentro del rango de alturas se aceptan sin consultar USIG. Fuera del rango, sigue la verificación normal.
   const CALLES_VERIFICADAS = [
@@ -96,7 +99,8 @@
   };
   // Solo estas llevan "Av." delante. Las demás se escriben sin "Av".
   // "Sarmiento" lleva "Av." solo en Cerviño/rural (en Once es la calle Sarmiento sin "Av").
-  const AVENIDAS = ['Pueyrredón', 'Iraola', 'Infanta Isabel', 'Corrientes','Castañares','Lincoln','Avellaneda', 'Rivadavia', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Brasil', 'Alvear', '9 de Julio', 'Figueroa Alcorta', 'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Eva Perón'];
+  const AVENIDAS = ['Pueyrredón', 'Iraola', 'Infanta Isabel', 'Corrientes','Castañares','Lincoln','Avellaneda', 'Rivadavia', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Brasil', 'Alvear', '9 de Julio', 'Figueroa Alcorta', 'Caseros', 'Díaz Vélez', 'Curapaligüe', 'Eva Perón',
+    'Córdoba', 'Santa Fe', 'Cabildo', 'Coronel Díaz', 'Scalabrini Ortiz', 'Niceto Vega', 'Juan B Justo', 'Luis María Campos', 'Federico Lacroze', 'Crámer', 'Casares', 'Adolfo Berro'];
   const esSarmientoAv = (zona) => /cervi|rural|palermo/i.test(zona || '');
   const CONECTORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
 
@@ -119,6 +123,11 @@
   CALLE_CLAVE.set('varela', 'Av Varela'); // es avenida (USIG: VARELA AV.)
   CALLE_CLAVE.set('juramento', 'Av Juramento'); // es avenida (USIG: JURAMENTO AV.)
   CALLE_CLAVE.set('mitre', 'Bartolomé Mitre'); // "Mitre" solo
+  // "Pres.", "Gral." y "del" delante del nombre
+  Object.entries({ 'pres jeronimo salguero': 'Jerónimo Salguero', 'salguero': 'Jerónimo Salguero', 'pres figueroa alcorta': 'Figueroa Alcorta', 'presidente figueroa alcorta': 'Figueroa Alcorta',
+    'gral las heras': 'Las Heras', 'general las heras': 'Las Heras', 'del libertador': 'Libertador', 'raul scalabrini ortiz': 'Scalabrini Ortiz', 'gral sarmiento': 'Sarmiento', 'general sarmiento': 'Sarmiento',
+  }).forEach(([k, v]) => CALLE_CLAVE.set(k, v));
+  CALLE_CLAVE.set('new york', 'Nueva York'); // Plaza Arenales
   CALLE_CLAVE.set('alma fuerte', 'Almafuerte'); // se escribe todo junto
   CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
   // Abreviaturas de José León Suárez que escriben en el chat
@@ -205,6 +214,8 @@
       // Si ambas o ninguna tiene número, mantener intersección
       const a = normalizarNombre(partes[0], zona), b = normalizarNombre(partes[1], zona);
       [a, b].forEach((x) => x.aviso && avisos.push(x.aviso));
+      // En Palermo es la avenida Sarmiento: la calle Sarmiento no cruza ninguna de estas.
+      for (const [x, otra] of [[a, b], [b, a]]) if (x.nombre === 'Sarmiento' && /libertador|adolfo berro|figueroa alcorta|infanta isabel|iraola|casares/i.test(otra.nombre)) x.nombre = 'Av Sarmiento';
       return { direccion: a.nombre + ' y ' + b.nombre, avisos };
     }
     const m = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(d);
@@ -783,6 +794,7 @@
 
   // ---------- Transformación del chat completo ----------
   function transformar(text, tipoArchivo) {
+    if ((root.CALLES_COMPARTIDAS || {}).textoSectores) text = root.CALLES_COMPARTIDAS.textoSectores(text);
     const entries = unirTextoConFoto(parse(text));
     const out = [];
     const log = [];      // cambios y borrados

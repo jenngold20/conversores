@@ -135,6 +135,85 @@
     }).join('\n');
   }
 
+  // Chat con sectores ("🟢 SECTOR 1" / barrio / "Plaza Güemes/Av. Salguero 1770" / comentario): el sector y el barrio no son
+  // direcciones. El mensaje queda como "Relevamiento <dirección>", con el nombre del lugar abajo. Se aplica al chat entero.
+  const RE_CABECERA = /^[\u200e\u200f\ufeff]*\[?\d{1,2}\/\d{1,2}\/\d{2,4},? \d{1,2}:\d{2}/;
+  const RE_SECTOR = /^[^a-záéíóúñ0-9]*sector\s*(?:n[°º]?\s*)?\d{1,2}(?!\d)[^a-záéíóúñ0-9]*(.*)$/i;
+  const RE_TIPO_ESCRITO = /^[^a-záéíóúñ0-9]*(?:relevamiento|secuestro|disu[a-záéíóú]*n|evento|hoja de ruta|punto cr[oó]nico|patrulla|derivad[oa]|reclamo|(?:acta\s+(?:de\s+)?)?intimaci[oó]n)\b/i;
+  const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Barrios que no son zona de carga (Retiro, Constitución, Liniers y Mataderos sí lo son: no se sacan).
+  const BARRIOS = new Set(['agronomia', 'almagro', 'balvanera', 'barracas', 'belgrano', 'boedo', 'caballito', 'chacarita', 'coghlan', 'colegiales',
+    'flores', 'floresta', 'la boca', 'la paternal', 'paternal', 'monserrat', 'montserrat', 'monte castro', 'nueva pompeya', 'pompeya', 'nunez', 'palermo',
+    'parque avellaneda', 'parque chas', 'puerto madero', 'recoleta', 'saavedra', 'san cristobal', 'san nicolas', 'versalles', 'velez sarsfield',
+    'villa crespo', 'villa del parque', 'villa devoto', 'villa general mitre', 'villa gral mitre', 'villa lugano', 'villa luro', 'villa ortuzar', 'villa pueyrredon',
+    'villa real', 'villa riachuelo', 'villa santa rita', 'villa soldati', 'villa urquiza']);
+  // Lugares nombrados sin dirección: la que usan las patrullas para ese lugar.
+  const LUGARES = [
+    [/inmigrantes de armenia/, 'Armenia y Costa Rica'], [/plaza serrano|julio cortazar/, 'Honduras 4950'],
+    [/unidad latinoamericana/, 'Av Medrano 1450'], [/plaza guemes/, 'Jerónimo Salguero 1750'],
+    [/parque (?:general |gral )?las heras/, 'Av Las Heras y Av Coronel Díaz'], [/alferez sobral/, 'Av Las Heras y Jerónimo Salguero'],
+    [/intendente casares/, 'Av Santa Fe y República Árabe Siria'], [/jardin botanico/, 'Av Santa Fe 3950'], [/plaza italia/, 'Av Sarmiento y Av Santa Fe'],
+    [/parque de las? ciencias?/, 'Av Juan B. Justo 900'], [/plaza de los ninos/, 'Av Crámer y Av Jorge Newbery'], [/plaza clemente/, 'Conde y Dorrego'],
+    [/plaza canitas/, 'Clay y Báez'], [/plazoleta falucho/, 'Av Luis María Campos y Av Santa Fe'], [/republica de chile/, 'Av del Libertador y Tagle'],
+    [/plaza alemania/, 'Av del Libertador y Av Casares'], [/jardin japones/, 'Av Adolfo Berro y Av Casares'],
+    [/intendente seeber|plaza sicilia/, 'Av Sarmiento y Av del Libertador'], [/almirante gonzalez fernandez/, 'Av Adolfo Berro y Av Sarmiento'],
+  ];
+  // "🟢 SECTOR 1", también con el barrio al lado ("SECTOR 1 - Palermo").
+  const esSector = (l) => { const m = RE_SECTOR.exec(String(l || '').trim()); return !!m && (!m[1] || BARRIOS.has(sinTildes(m[1]))); };
+  const RE_LUGAR = /^(?:plaza|plazoleta|plazita|parque|pque|jard[ií]n|espacio verde|paseo|ecoparque|boulevard)\b/i;
+  const RE_RELATO = /^(?:se|no|sin|hay|al|en|con|personal|un|una|venta|vendedor\w*|manter\w*|puestos?|parrillas?|todo)\b/i;
+  const esDirSector = (l) => {
+    const s = String(l || '').trim().replace(/[.,;]+$/, '');
+    if (!s || RE_RELATO.test(s) || s.split(/\s+/).length > 12) return false;
+    return /^[a-záéíóúüñ0-9][a-záéíóúüñ0-9.'°º\s]*\s(?:al\s+)?\d{1,5}$/i.test(s) || /^(?=\D*$)[a-záéíóúüñ.'\s]{3,}\s+y\s+[a-záéíóúüñ.'\s]{3,}$/i.test(s)
+      || /^(?:av\.?\s+)?\d{1,2}\s+de\s+[a-záéíóúñ]+\s+y\s+[a-záéíóúüñ.'\s]+$/i.test(s);
+  };
+  const sinZonaDeCarga = (l) => /^parque\s+(?:3|tres)\s+de\s+febrero$/i.test(l) ? 'Parque 3 de Febrero' : l;
+  function bloqueDeSector(lineas) {
+    const partes = [];
+    for (const cruda of lineas) {
+      const l = cruda.replace(/\*/g, '').replace(/^[^a-záéíóúüñ0-9(+]+/i, '').trim();
+      if (!l || esSector(l) || BARRIOS.has(sinTildes(l))) continue;
+      // "Plaza Güemes/Av. Salguero 1770": el lugar por un lado y la dirección por otro.
+      if (/\//.test(l) && !/\d\s*\/\s*\d/.test(l) && !RE_RELATO.test(l) && l.length < 120) partes.push(...l.split(/\s*\/\s*/).filter(Boolean));
+      else partes.push(l);
+    }
+    const conTipo = partes.findIndex((l) => RE_TIPO_ESCRITO.test(l));
+    const tipo = conTipo >= 0 ? partes.splice(conTipo, 1)[0] : 'Relevamiento';
+    const k = partes.findIndex((l) => esDirSector(l) && !RE_LUGAR.test(l));
+    let dir = k >= 0 ? partes.splice(k, 1)[0].replace(/[.,;]+$/, '') : '';
+    const resto = partes.map(sinZonaDeCarga);
+    if (!dir && !resto.includes('Parque 3 de Febrero')) {
+      const t = sinTildes(resto.filter((l) => RE_LUGAR.test(l)).join(' '));
+      dir = (LUGARES.find(([re]) => t && re.test(t)) || [])[1] || '';
+    }
+    if (!dir) return [tipo, ...resto];
+    // En un solo renglón, para que el lugar ("Plaza…") no se tome por dirección. Si la calle se llama como una zona, en dos.
+    return tipo === 'Relevamiento' && !/^(?:florida|avellaneda|corrientes|once)\b/i.test(dir) ? [tipo + ' ' + dir, ...resto] : [tipo, dir, ...resto];
+  }
+  function textoSectores(chat) {
+    const s = String(chat || '');
+    const lineas = s.split(/\r?\n/);
+    const out = [];
+    let cambio = false;
+    for (let i = 0; i < lineas.length;) {
+      let j = i + 1;
+      while (j < lineas.length && !RE_CABECERA.test(lineas[j])) j++;
+      // Encabezado del mensaje. Si el texto empieza en el mismo renglón ("...: 🟢 SECTOR 1"), se separa.
+      const cab = /^(.*?\d{1,2}:\d{2}.*?(?: - |\] )[^:]+: )(.*)$/.exec(lineas[i]);
+      const adjunto = cab && /archivo adjunto|file attached|<adjunto:|<attached:|omitido|omitted/i.test(cab[2]);
+      const cuerpo = cab && !adjunto ? [cab[2], ...lineas.slice(i + 1, j)] : lineas.slice(i + 1, j);
+      const utiles = cuerpo.map((l) => l.trim()).filter(Boolean);
+      if (cab && utiles.length && esSector(utiles[0]) && utiles.length > 1) {
+        const b = bloqueDeSector(cuerpo);
+        if (adjunto) out.push(lineas[i], ...b); else out.push(cab[1] + b[0], ...b.slice(1));
+        cambio = true;
+      } else out.push(...lineas.slice(i, j));
+      i = j;
+    }
+    return cambio ? out.join('\n') : s;
+  }
+
   // Pedido de reclamo reenviado, sin la palabra "Reclamo" adelante: "S01234567/26 LLERENA 3150".
   // Devuelve { numero, direccion } o null.
   function pedidoDeReclamo(texto) {
@@ -154,6 +233,7 @@
     lineasCalleZona,
     esCalleZona,
     textoParque3F,
+    textoSectores,
     pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,
     alturaDeCruce: (d) => ALTURA_DE_CRUCE[claveCruce(d)] || '',
@@ -172,12 +252,16 @@
     // Textos que no se cargan nunca (SISEP y Urbetrack), tenga o no dirección.
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
+      // Hoja de ruta completa (las indicaciones del día), aunque tenga una foto al lado.
+      { re: /hoja de ruta[\s\S]{600,}/i },
     ],
     topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i, /^(?:av\.?\s+)?infanta isabel 400$/i,
       /^(?:av\.?\s+)?guzm[aá]n\s+(?:al\s+)?400$/i],
     // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
     esAviso: function (t) {
-      const s = String(t || '').trim();
+      let s = String(t || '').trim();
+      // En un cruce, "Av.", "Gral." y "Pres." no cuentan: "Av. Gral Las Heras y Av. Coronel Díaz" es una dirección.
+      if (/^\D+\sy\s\D+$/i.test(s)) s = s.replace(/(^|\s)(?:av|avda|avenida|pres|presidente|gral|general)\.?(?=\s)/gi, ' ').trim();
       return /\b\d{1,2}[:.]\d{2}\b|\bhs\b/i.test(s) || s.split(/\s+/).length > 6;
     },
     // Correcciones de dirección. zona: nombre de zona, o '*' para todas.
@@ -202,6 +286,11 @@
       { zona: 'San Telmo', re: /plaza dorrego/i, to: 'Defensa 1080', nota: 'Plaza Dorrego → Defensa 1080' },
       // Figueroa Alcorta 2000 no existe en el callejero: se carga como 2001.
       { zona: '*', re: /^(av\.?\s*)?(pres\.?\s*)?fig(ueroa|\.)?\s*\.?\s*alcorta\s+2000$/i, to: 'Av Figueroa Alcorta 2001', nota: 'Figueroa Alcorta 2000 → 2001' },
+      // Cruces de Palermo que no existen en el callejero: la altura que corresponde a ese lugar.
+      { zona: '*', re: /^(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?sarmiento\s+y\s+(?:av\.?\s*)?santa\s+fe$|^(?:av\.?\s*)?santa\s+fe\s+y\s+(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?sarmiento$/i,
+        to: 'Av Santa Fe 4151', nota: 'Sarmiento y Santa Fe no existe en el callejero → Santa Fe 4151 (Plaza Italia)' },
+      { zona: '*', re: /^(?:av\.?\s*)?santa\s+fe\s+y\s+(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?las\s+heras$|^(?:av\.?\s*)?(?:(?:gral|general)\.?\s+)?las\s+heras\s+y\s+(?:av\.?\s*)?santa\s+fe$/i,
+        to: 'Av Santa Fe 3950', nota: 'Santa Fe y Las Heras no existe en el callejero → Santa Fe 3950 (Jardín Botánico)' },
       // Garibaldi 1000 (con o sin "al") se carga siempre como Brandsen 850.
       { zona: '*', re: /^garibaldi(\s+al)?\s+1000$/i, to: 'Brandsen 850', nota: 'Garibaldi 1000 → Brandsen 850' },
       // Alberto Gerchunoff llega hasta el 6000: alturas mayores se cargan como 6000.

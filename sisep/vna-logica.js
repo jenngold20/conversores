@@ -431,7 +431,7 @@ function extrasDeTexto(texto, direcciones) {
   for (const cruda of ((root.CALLES_COMPARTIDAS || {}).lineasCalleZona || ((x) => x))(limpio.split(/\n/))) {
     const l = ((root.CALLES_COMPARTIDAS || {}).sinComisaria || ((x) => x))(cruda.replace(/\*/g, '').trim());
     const p = plano(l);
-    if (!p || zonas.has(p) || dirs.includes(p)) continue;
+    if (!p || zonas.has(p) || dirs.includes(p) || dirs.includes(p.replace(/^relevamiento /, ''))) continue;
     if (/^(relevamiento|hoja de ruta|punto cronico|patrulla( \d+)?|no secuestro|secuestro|sin (incidencias?|novedades?))$/.test(p)) continue;
     if (/^reclamo\b/.test(p) && l.length < 40) continue;
     // Dirección y comentario en la misma línea: queda el comentario.
@@ -718,6 +718,7 @@ function completar(f, nombresFotos) {
 // cfg: { operativo, subnivel, zona, ventanaMin, dmy, reglas, alturaAjuste }
 // nombresFotos: Set en minúsculas (opcional)
 function convertir(texto, cfg, nombresFotos) {
+  if ((root.CALLES_COMPARTIDAS || {}).textoSectores) texto = root.CALLES_COMPARTIDAS.textoSectores(texto);
   const c = Object.assign({ operativo: 'Venta ilegal', subnivel: 'Polígono', zona: '', ventanaMin: 5, dmy: true,
     reglas: true, alturaAjuste: true }, cfg || {});
   const reportes = agrupar(leerMensajes(texto, c.dmy), c.ventanaMin);
