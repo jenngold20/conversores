@@ -460,6 +460,7 @@
   }
   // Tipo que solo existe en Urbetrack, escrito al principio del mensaje ("Punto crónico", "Hoja de ruta"...).
   function tipoSoloUrb(f) {
+    if (f.tipo === 'Reclamo') return 'Reclamo';
     const m = TIPOS_SOLO_URB.exec(String(f.texto || '').trim());
     if (!m) return '';
     return /^rec/i.test(m[1]) ? 'Reclamo' : /^hoja/i.test(m[1]) ? 'Hoja de ruta' : /^punto/i.test(m[1]) ? 'Punto crónico' : /^patr/i.test(m[1]) ? 'Patrulla' : 'Derivado';

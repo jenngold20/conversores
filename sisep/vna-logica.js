@@ -189,7 +189,8 @@ function clasificar(texto, conFotos) {
   const intimSola = !intim && RE_INTIM_SOLA.test(limpio);
   if (intim) limpio = limpio.replace(new RegExp(RE_INTIM.source, 'gi'), ' ');
   if (intim || intimSola) limpio = limpio.replace(RE_INTIM_SOLA, '').trim();
-  const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, '')).filter(Boolean);
+  const lineas = limpio.split('\n').map((s) => s.replace(/\*/g, '').trim().replace(/^[,;]\s*|\s*[,;]$/g, ''))
+    .flatMap((root.CALLES_COMPARTIDAS || {}).lineaConAltura || ((l) => [l])).filter(Boolean);
   const esActa = (l) => RE_ACTA.test(l) || RE_ACTA_SUELTA.test(l);
 
   if (lineas.length) {
@@ -544,6 +545,14 @@ function prepararFila(rep, cfg) {
   if (soloDireccion && (!d.tipo || d.tipo === 'No secuestro')) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
   // Reclamo: tipo Reclamo, con su Nº de expediente y lo encontrado. La primera línea ("PATRÓN 6289") no es dirección.
   let reclamo = null;
+  // Pedido reenviado sin la palabra "Reclamo" ("Ingresó este reclamo. S01234567/26 LLERENA 3150").
+  const conTipo = /^\s*(?:reclamo|relevamiento|secuestro|disu[a-záéíóú]*n|punto cr[oó]nico|hoja de ruta|patrulla|derivad[oa]|evento)\b/i.test(rep.texto || '');
+  const pedido = !conTipo && !d.acta && (root.CALLES_COMPARTIDAS || {}).pedidoDeReclamo ? root.CALLES_COMPARTIDAS.pedidoDeReclamo(rep.texto) : null;
+  if (pedido) {
+    d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = pedido.direccion;
+    reclamo = { origen: 'SI', expediente: pedido.numero, encontrado: encontradoDeReclamo(rep.texto), infractor: infractorDeReclamo(rep.texto) };
+    if (!tieneFotos) notas.push('pedido de reclamo sin foto: se carga la visita que tenga la foto. Si hay que cargar este, tildalo');
+  }
   if (/^reclamo\b/i.test(String(rep.texto || '').trim())) {
     d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = '';
     reclamo = { origen: 'SI', expediente: ((/\b[A-Z]\d{5,}\/\d{2}\b/.exec(rep.texto) || [])[0]) || '',
@@ -602,7 +611,7 @@ function prepararFila(rep, cfg) {
   if (!direccion && !zona && !avisoDir && !sacar && d.tipo !== 'Secuestro' && d.tipo !== 'Reclamo') {
     const mapa = (root.CALLES_COMPARTIDAS || {}).sinDireccion || {};
     const t = sinAcentos(rep.texto || '');
-    const parque = Object.keys(mapa).filter((z) => /^parque\s/i.test(z) && t.includes(sinAcentos(z)))
+    const parque = Object.keys(mapa).filter((z) => /^(?:parque\s|plaza arenales$)/i.test(z) && t.includes(sinAcentos(z)))
       .sort((a, b) => b.length - a.length)[0];
     if (parque) {
       direccion = mapa[parque];
@@ -706,6 +715,11 @@ function convertir(texto, cfg, nombresFotos) {
     f.id = i + 1;
     return f;
   });
+  // Reclamo sin dirección: la del pedido con el mismo número, si está en el chat.
+  for (const f of filas.filter((x) => x.reclamo && !x.direccion && x.reclamo.expediente)) {
+    const p = filas.find((x) => x !== f && x.reclamo && x.direccion && x.reclamo.expediente === f.reclamo.expediente);
+    if (p) { f.direccion = p.direccion; f.incluir = f.fotos.length > 0; f.notas.push(`dirección tomada del pedido del reclamo: "${p.direccion}"`); }
+  }
   const vistas = new Set();
   for (const f of filas) {
     completar(f, nombresFotos);

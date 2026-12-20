@@ -30,7 +30,7 @@
     'Plaza Serrano': 'Honduras y Costa Rica',
     'Obelisco': 'Av Corrientes y 9 de Julio',
     'Teatros': 'Corrientes y Callao',
-    'Plaza Arenales': 'Arenales y Ayacucho',
+    'Plaza Arenales': 'Mercedes 4001', // la de Villa Devoto (Mercedes 4000, más uno)
     'Parque Rivadavia': 'Av Rivadavia 4900',
     'Parque Los Andes': 'Guzmán y Jorge Newbery',
     'Pellegrini': 'Pellegrini y Av Corrientes',
@@ -71,7 +71,37 @@
   const RE_FOOD_TRUCK = new RegExp('\\bf(?:o{1,3}|u{1,2}|ou)[dt]s?[\\s._/-]*t(?:r+[aeiou]{1,2}[ckqg]{0,3}|u[ck]{1,2})s?\\b'
     + '|\\btr(?:u|o)(?:ck|kc|k)s?\\b|\\bfoods?\\b|\\b(?:cami[oó]n(?:es|cito|citos)?|tr[aá]ilers?)\\s+(?:de|con)\\s+comidas?\\b', 'i');
 
+  // Dirección escrita con "altura" o desde el interior de un parque: "Interior parque altura Mercedes 4000" → "Mercedes 4000",
+  // "Av Rivadavia altura 4000" → "Av Rivadavia 4000". Devuelve las líneas: la dirección y, si hay, lo que sigue.
+  const LETRA = "[a-záéíóúüñ.']";
+  const RE_ALTURA_CALLE = new RegExp('\\baltura\\s+(?:del?\\s+)?(?:la\\s+)?(?:calle\\s+)?(?!m[aá]x|m[ií]n|aprox)(' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
+  const RE_CALLE_ALTURA = new RegExp('^(' + LETRA + '+(?:\\s+' + LETRA + '+){0,5}?)\\s+(?:a\\s+la\\s+)?altura\\s+(?:del?\\s+)?(\\d{2,5})\\b\\s*[.,;:-]*\\s*(.*)$', 'i');
+  const RE_INTERIOR = new RegExp('^(?:en\\s+)?(?:el\\s+)?interior\\s+(?:del?\\s+)?(?:la\\s+)?(?:parque|plaza)\\s+(?=' + LETRA + '+(?:\\s+' + LETRA + '+){0,4}\\s+\\d{2,5}$)', 'i');
+  function lineaConAltura(linea) {
+    const s = String(linea || '').trim();
+    let m = RE_ALTURA_CALLE.exec(s);
+    if (m) return [m[1], m[2]].filter(Boolean);
+    m = RE_CALLE_ALTURA.exec(s);
+    if (m) return [m[1].replace(/^(?:en\s+)?(?:el\s+)?interior\s+(?:del?\s+)?(?:la\s+)?(?:parque|plaza)\s+/i, '') + ' ' + m[2], m[3]].filter(Boolean);
+    return [s.replace(RE_INTERIOR, '')];
+  }
+
+  // Pedido de reclamo reenviado, sin la palabra "Reclamo" adelante: "S01234567/26 LLERENA 3150".
+  // Devuelve { numero, direccion } o null.
+  function pedidoDeReclamo(texto) {
+    const lineas = String(texto || '').split(/\n|\s\/\s/).map((l) => l.trim()).filter(Boolean);
+    const i = lineas.findIndex((l) => /\bS\d{5,}\/\d{2}\b/i.test(l));
+    if (i < 0) return null;
+    const numero = /\bS\d{5,}\/\d{2}\b/i.exec(lineas[i])[0];
+    const esDir = (l) => /^[a-záéíóúüñ0-9][a-záéíóúüñ0-9.'\s]{2,40}\s\d{1,5}\.?$/i.test(l || '') && /[a-záéíóúüñ]{3}/i.test(l);
+    const resto = lineas[i].split(numero)[1].replace(/^[\s:.,-]+/, '').trim();
+    const direccion = esDir(resto) ? resto : !resto && esDir(lineas[i + 1]) ? lineas[i + 1] : '';
+    return { numero: numero.toUpperCase(), direccion: direccion.replace(/\.$/, '') };
+  }
+
   const CALLES_COMPARTIDAS = {
+    lineaConAltura,
+    pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,
     alturaDeCruce: (d) => ALTURA_DE_CRUCE[claveCruce(d)] || '',
     esFoodTruck: (t) => RE_FOOD_TRUCK.test(String(t || '')),
@@ -90,7 +120,7 @@
     descartarTexto: [
       { re: /locales?\s+est[aá]n?\s+cerrad/i },
     ],
-    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i],
+    topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i],
     // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
     esAviso: function (t) {
       const s = String(t || '').trim();
@@ -123,6 +153,9 @@
       // Alberto Gerchunoff llega hasta el 6000: alturas mayores se cargan como 6000.
       { zona: '*', re: /^(?:(?:alberto|a)\.?\s*)?gerchunof+\s+(?:al\s+)?(\d+)$/i,
         fn: (m) => (Number(m[1]) >= 6000 ? 'Alberto Gerchunoff 6000' : m[0]), nota: 'Alberto Gerchunoff mayor a 6000 → 6000' },
+      // Rogelio Yrurtia llega hasta el 6100: alturas mayores se cargan como 6100, y al 6100 no se le suma uno.
+      { zona: '*', re: /^(?:(?:rogelio|r)\.?\s*)?[yi]r+urtia\s+(?:al\s+)?(\d+)$/i,
+        fn: (m) => (Number(m[1]) >= 6100 ? 'Rogelio Yrurtia 6100' : m[0]), nota: 'Rogelio Yrurtia mayor a 6100 → 6100' },
       // Roque Pérez llega hasta el 4000: alturas mayores se cargan como 4000.
       { zona: '*', re: /^roque p[ée]rez\s+(\d+)$/i,
         fn: (m) => (Number(m[1]) > 4000 ? 'Roque Pérez 4000' : m[0]), nota: 'Roque Pérez mayor a 4000 → 4000' },

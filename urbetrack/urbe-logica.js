@@ -70,7 +70,7 @@
 
   // ---------- Normalización de calles ----------
   // Nombres oficiales (sin acento, en minúscula) → forma correcta. Ampliable.
-  const CALLES = ['Avellaneda', 'Patrón', 'Nazca', 'Bacacay', 'Campana', 'Cuenca', 'Argerich', 'Aranguren', 'Bogotá',
+  const CALLES = ['Avellaneda', 'Patrón', 'Pareja', 'Mercedes', 'Llerena', 'Nazca', 'Bacacay', 'Campana', 'Cuenca', 'Argerich', 'Aranguren', 'Bogotá',
     'Bahía Blanca', 'Concordia', 'Culpina', 'Emilio Lamarca', 'Emilio Mitre', 'Venancio Flores', 'Rivadavia', 'Florida',
     'Morón', 'Felipe Vallese', 'Helguera', 'Chilecito', 'Joaquín V González', 'Perette', 'Iraola', 'Infanta Isabel','San Nicolás', 'Fray Cayetano',
     'Yerbal', 'Cerrito', 'Corrientes', 'Junín', 'Lima', 'Garay', 'Arribeños', 'Bragado', 'Infanta Isabel',
@@ -167,7 +167,7 @@
       const d = levenshtein(clave, k);
       if (d < dist) { dist = d; mejor = k; }
     }
-    const umbral = clave.length <= 5 ? 1 : 2;
+    const umbral = clave.length <= 6 ? 1 : 2; // nombres cortos: dos letras distintas ya es otra calle (Pareja no es Varela)
     if (mejor && dist > 0 && dist <= umbral) {
       const c = CALLE_CLAVE.get(mejor);
       return { nombre: prefijoDe(c) + c, aviso: 'tipeo corregido: "' + s + '" → ' + c, cambio: true };
@@ -413,8 +413,14 @@
   function corregirIncidencia(cap, tipoArchivo) {
     const textoOriginal = cap.join(' ');
     // Número de reclamo ("Reclamo: S01246129/26"): va en el número de orden SAP.
-    const numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
+    let numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
     cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)));
+    // "Interior parque altura Mercedes 4000" → "Mercedes 4000"
+    const conAltura = (root.CALLES_COMPARTIDAS || {}).lineaConAltura;
+    if (conAltura) cap = cap.flatMap(conAltura).filter(Boolean);
+    // Pedido de reclamo reenviado, sin la palabra "Reclamo": se lee el número y la dirección.
+    const pedido = !cap.some((l) => tipoOf(l)) && (root.CALLES_COMPARTIDAS || {}).pedidoDeReclamo ? root.CALLES_COMPARTIDAS.pedidoDeReclamo(cap.join('\n')) : null;
+    if (pedido) { numeroReclamo = pedido.numero; cap = ['Reclamo', pedido.direccion].filter(Boolean); }
     // Sin palabra de tipo pero con acta: es un secuestro.
     if (!tipoOf(cap[0]) && cap.some((l) => RE_ACTA_EN_LINEA.test(clean(l)))) cap = ['Secuestro', ...cap];
     // Todo en una sola línea: "Relevamiento Avellaneda Av nazca 277 sin incidencia"
