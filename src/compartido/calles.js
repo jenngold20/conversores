@@ -118,6 +118,7 @@
     for (let i = 0; i < lineas.length; i++) {
       let l = String(lineas[i] || '').trim();
       if (RE_SOLO_MANZANA.test(l)) continue;
+      l = l.replace(/^sobre\s+(?:la\s+)?(?:calle\s+)?/i, ''); // "Sobre Avellaneda y Argerich": "sobre" no es parte del nombre
       const sig = String(lineas[i + 1] || '').trim();
       if (RE_SOLO_CALLE_ZONA.test(l) && /^(?:(?:a\s+la\s+)?altura\s+(?:del?\s+)?|al\s+|n[°º]\s*)?\d{2,4}$/i.test(sig)) { l += ' ' + sig; i++; }
       // "Florida esq. Lavalle", "Florida entre Lavalle y Tucumán" → "Florida y Lavalle"

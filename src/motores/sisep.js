@@ -154,7 +154,7 @@
     const w = t.replace(/[,;/]/g, ' ').trim().split(/\s+/);
     for (const z of ZONAS_MAS_LARGAS) {
       const n = z.split(' ').length;
-      if (w.length > n && sinAcentos(w.slice(0, n).join(' ')) === sinAcentos(z)) {
+      if (w.length > n && sinAcentos(w.slice(0, n).map((x) => x.replace(/\.$/, '')).join(' ')) === sinAcentos(z)) {
         const resto = w.slice(n).join(' ');
         // "Florida 716 sin incidencias", "Florida y Lavalle": es la calle, no la zona.
         if (COMPARTIDO.esCalleZona(z, resto)) return t;
@@ -168,7 +168,10 @@
   // Quita la palabra de tipo y el nombre de zona del principio ("Relevamiento, Avellaneda, Avellaneda 3101" → "Avellaneda 3101").
   function limpiarDireccion(t) {
     const s = t.replace(/^(relevamiento|secuestro|disu[a-záéíóú]*n|evento|hoja de ruta|punto cr[oó]nico|patrulla|derivado)\b[\s,.;:-]*/i, '').trim();
-    return quitarZonaInicial(s);
+    const sinZona = quitarZonaInicial(s);
+    // "Local gastronómico en Bogota 3099 justo": lo que va después de "en" / "sobre" es la calle con su altura.
+    const enCalle = /\b(?:en|sobre)\s+((?:(?:av|avda|avenida)\.?\s+)?[a-záéíóúüñ.']+(?:\s+[a-záéíóúüñ.']+){0,4}\s+\d{1,5})\b/i.exec(sinZona);
+    return enCalle ? enCalle[1] : sinZona;
   }
 
   const limpiarComentario = (s) => s.replace(RE_COMENTARIO_SIN, '').replace(RE_COMENTARIO_FINAL, '')
@@ -240,7 +243,10 @@
           const mixta = conNumero ? null : lineas.slice(1).map((l) => /^\s*((?:av|avda|avenida)\.?\s+[^\d]+?\s\d{1,5})\s+\S/i.exec(l)).find(Boolean);
           if (conNumero) d.direccion = limpiarDireccion(conNumero);
           else if (mixta) d.direccion = limpiarDireccion(mixta[1]);
-          else {
+          else if (lineas.slice(1).some((l) => interseccion(l) && !esZona(l))) {
+            // Esquina sin altura ("Nazca y Bacacay") seguida de un comentario ("Despejado"): la esquina es la dirección.
+            d.direccion = lineas.slice(1).filter((l) => !esZona(l)).map(interseccion).find(Boolean);
+          } else {
             // Lugar sin altura seguido de comentario ("Centro de trasbordo" + "Sin incidencias"): el lugar es la dirección.
             const sinNumero = lineas.slice(1).find((l, i) => /[a-záéíóúñ]/i.test(l) && !esActa(l) && !RE_COMENTARIO.test(l)
               && !RE_SIN_INC.test(l) && !esZona(l) && !subRelevamiento(l) && !/^\d+$/.test(l) && (lineas[i + 2] === undefined || RE_COMENTARIO.test(lineas[i + 2])

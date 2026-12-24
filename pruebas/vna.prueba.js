@@ -80,4 +80,16 @@
     const r = VNA.convertir(chat(['3:11', 'Relevamiento / Avellaneda/ bogota 3315 / Sin incidencias'.replace(/ \/ /g, '\n')]), PATRULLA, null);
     t.igual(r.filas[0].direccion, 'Bogotá 3315');
   });
+
+  prueba('SISEP: una esquina sin altura seguida de un comentario es la dirección', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento\nAvellaneda\nNazca y Bacacay\nDespejado\nSin incidencias']), PATRULLA, null);
+    t.igual(r.filas[0].direccion, 'Nazca y Bacacay');
+  });
+
+  prueba('SISEP: direcciones escritas con "sobre", con la zona repetida o dentro de una frase', (t) => {
+    const dir = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0].direccion;
+    t.igual(dir('Camión implantado\nSobre Avellaneda y Argerich'), 'Avellaneda y Argerich');
+    t.igual(dir('Relevamiento, Avellaneda. Avellaneda 3178, sin incidencias.'), 'Avellaneda 3178');
+    t.igual(dir('Relevamiento\nAvellaneda 7C\nLocal gastronómico en Bogota 3099 justo esquina Helguera. Se observan 3 mesas'), 'Bogotá 3099');
+  });
 })();
