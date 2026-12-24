@@ -151,7 +151,7 @@
     return POLIGONOS.some((z) => sinAcentos(z) === k || (k.length >= 8 && sinAcentos(z).endsWith(' ' + k)));
   };
   function quitarZonaInicial(t) {
-    const w = t.replace(/[,;]/g, ' ').trim().split(/\s+/);
+    const w = t.replace(/[,;/]/g, ' ').trim().split(/\s+/);
     for (const z of ZONAS_MAS_LARGAS) {
       const n = z.split(' ').length;
       if (w.length > n && sinAcentos(w.slice(0, n).join(' ')) === sinAcentos(z)) {

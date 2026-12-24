@@ -75,4 +75,9 @@
     const r = VNA.convertir(chat(['3:11', 'Relevamiento Avellaneda\nManzana 1\nJoaquín B. González 475']), PATRULLA, null);
     t.igual(r.filas[0].direccion, 'Joaquín V González 475');
   });
+
+  prueba('SISEP: "Avellaneda/ bogota 3315" quita la zona pegada con barra', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento / Avellaneda/ bogota 3315 / Sin incidencias'.replace(/ \/ /g, '\n')]), PATRULLA, null);
+    t.igual(r.filas[0].direccion, 'Bogotá 3315');
+  });
 })();
