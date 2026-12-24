@@ -853,6 +853,7 @@
     const k = ev.target.dataset.k;
     if (k === 'incluir') f.incluir = ev.target.checked;
     else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona') f[k] = ev.target.value.trim();
+    if (k === 'tipo') f.subExtra = []; // el segundo rubro era del tipo anterior
     if (k === 'tipo' && ev.target.value !== 'No secuestro') f.subclasif = /^(Secuestro|Acta)/.test(f.tipo) ? VNA.encontradoDeActa(f.texto) : '';
     if (k === 'direccion') { f.usig = null; f.direccionAlt = ''; f.notas = f.notas.filter((n) => !n.startsWith('normalizada') && !n.includes('(verificar)')); normalizarFila(f); }
     recalcular(f);

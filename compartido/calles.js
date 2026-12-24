@@ -214,6 +214,17 @@
     return cambio ? out.join('\n') : s;
   }
 
+  // Feriados: cuentan como sábado o domingo (turno SADOFE). aaaa-mm-dd. Para sumar uno, agregalo a la lista.
+  // 2027 según la lista del conversor del equipo (vna-auto/programador-vna): revisar los puentes contra el calendario oficial.
+  const FERIADOS = new Set(['2026-11-23', '2026-12-08', '2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-24', '2027-03-26',
+    '2027-04-02', '2027-05-01', '2027-05-25', '2027-06-20', '2027-07-09', '2027-12-08', '2027-12-25']);
+  // ¿La fecha (año, mes 1-12, día) es sábado, domingo o feriado?
+  function esFinDeSemanaOFeriado(y, m, d) {
+    const x = new Date(y, m - 1, d);
+    const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    return x.getDay() === 0 || x.getDay() === 6 || FERIADOS.has(iso);
+  }
+
   // Pedido de reclamo reenviado, sin la palabra "Reclamo" adelante: "S01234567/26 LLERENA 3150".
   // Devuelve { numero, direccion } o null.
   function pedidoDeReclamo(texto) {
@@ -233,6 +244,8 @@
     lineasCalleZona,
     esCalleZona,
     textoParque3F,
+    feriados: FERIADOS,
+    esFinDeSemanaOFeriado,
     textoSectores,
     pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,

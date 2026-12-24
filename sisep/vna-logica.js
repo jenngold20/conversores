@@ -339,10 +339,12 @@ function turnoPorHora(dt, subnivel) {
   if (subnivel === 'Patrulla 4 AM') return 'Patrulla 4 AM';
   const h = dt.getHours() + dt.getMinutes() / 60;
   const dia = dt.getDay();
-  const inicio = h < 7 ? (dia + 6) % 7 : dia;
-  const finde = (d) => d === 6 || d === 0;
-  if (h >= 19 || h < 7) return inicio === 5 || finde(inicio) ? 'Turno nocturno SADOFE' : 'Turno noche';
-  if (finde(dia)) return 'Turno diurno SADOFE';
+  // SADOFE: sábado, domingo y feriado (compartido/calles.js). La noche cuenta con el día que empieza o con el siguiente.
+  const esC = root.CALLES_COMPARTIDAS || {};
+  const sadofe = (mas) => { const x = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + mas); return esC.esFinDeSemanaOFeriado ? esC.esFinDeSemanaOFeriado(x.getFullYear(), x.getMonth() + 1, x.getDate()) : x.getDay() === 0 || x.getDay() === 6; };
+  if (sadofe(0) && h >= 7 && h < 19) return 'Turno diurno SADOFE';
+  if (h < 7) return sadofe(-1) || sadofe(0) ? 'Turno nocturno SADOFE' : 'Turno noche';
+  if (h >= 19) return sadofe(0) || sadofe(1) ? 'Turno nocturno SADOFE' : 'Turno noche';
   return h < 13 ? 'Turno mañana' : 'Turno tarde';
 }
 
@@ -359,6 +361,18 @@ function subRelevamiento(texto) {
   const t = sinNegados(texto);
   for (const [re, sub] of REGLAS_SUB) if (re.test(t)) return sub;
   return '';
+}
+
+// Todo lo que el texto nombra ("un mantero y una parrilla" → MANTERO, PARRILLA), en el orden de REGLAS_SUB:
+// el primero es el principal (el mismo que devuelve subRelevamiento). SISEP deja tildar varias casillas; Urbetrack solo una.
+function subsRelevamiento(texto) {
+  const t = sinNegados(texto);
+  if (/sin incidencias?/.test(t) && REGLAS_SUB[0][0].test(t)) return ['SIN INCIDENCIAS'];
+  const l = REGLAS_SUB.filter(([re]) => re.test(t)).map(([, sub]) => sub);
+  const sin = (x) => (x === 'VENDEDOR AMBULANTE' && l.includes('MANTERO')) || // "vendedores con mantas": es uno solo
+    (x === 'ARTESANO' && l.includes('COMIDA ARTESANAL')) ||
+    (x === 'PUESTO SIN PERMISO' && (l.includes('PUESTO CON PERMISO') || l.includes('FOOD TRUCK')));
+  return l.filter((x) => !sin(x));
 }
 
 // "¿Qué hice?", "¿Pasó algo más?", infractor y actas del formulario, según el texto. Las opciones son las de SISEP.
@@ -662,6 +676,10 @@ function prepararFila(rep, cfg) {
     // Secuestro: lo encontrado, para "¿Qué encontré?" (no puede ser SIN INCIDENCIAS).
     : d.tipo === 'Secuestro' || d.tipo === 'Acta de intimación' ? encontradoDeActa(rep.texto) : '';
 
+  // Otras casillas de "¿Qué encontré?" que el texto nombra además de la principal (solo SISEP; Urbetrack lleva una).
+  const subExtra = (d.clasif === 'Relevamiento' || d.tipo === 'Secuestro' || d.tipo === 'Acta de intimación') && subclasif !== 'SIN INCIDENCIAS' && !soloDireccion
+    ? subsRelevamiento(d.clasif === 'Relevamiento' ? textoSub : String(rep.texto || '').replace(/sin incidencias?/gi, ' ')).filter((x) => x !== subclasif && x !== 'SIN INCIDENCIAS')
+    : [];
   const extras = extrasDeTexto(rep.texto, [d.direccion, dirOriginal, direccion]);
   Object.assign(extras, accionesDeTexto(rep.texto), { acta: actaDeTexto(rep.texto, d.tipo, subclasif) });
   // "¿Qué hice?": si el texto no lo dice, Control sin acción (en secuestros y actas lo hecho es el acta).
@@ -681,7 +699,7 @@ function prepararFila(rep, cfg) {
 
   return {
     id: 0, incluir, fecha: rep.dt, direccion, dirOriginal, observacion, operativo: op, subnivel,
-    turno: turnoPorHora(rep.dt, subnivel), zona, zonaOtro, tipo: d.tipo, clasif: d.clasif, subclasif,
+    turno: turnoPorHora(rep.dt, subnivel), zona, zonaOtro, tipo: d.tipo, clasif: d.clasif, subclasif, subExtra,
     acta: d.acta, articulos: d.articulos, bultos: d.bultos, fotos: rep.fotos, videos: rep.videos,
     remitente: rep.remitente, texto: rep.texto, notas, errores: [], estado: '', reclamo, extras,
   };
@@ -809,7 +827,7 @@ function filasAJson(filas, chat) {
     filas: filas.map((f) => ({
       id: f.id, incluir: !!f.incluir, fecha: fechaLocalISO(f.fecha), direccion: f.direccion,
       observacion: f.observacion, operativo: f.operativo, subnivel: f.subnivel, turno: f.turno || '',
-      zona: f.zona, zonaOtro: f.zona === 'Otros' ? f.zonaOtro || '' : '', tipo: f.tipo, clasif: f.clasif, subclasif: encontradoParaJson(f), acta: f.acta,
+      zona: f.zona, zonaOtro: f.zona === 'Otros' ? f.zonaOtro || '' : '', tipo: f.tipo, clasif: f.clasif, subclasif: encontradoParaJson(f), subclasifExtra: esDisuasionEvento(f) ? [] : (f.subExtra || []).filter((x) => x !== f.subclasif), acta: f.acta,
       articulos: f.articulos, bultos: f.bultos, fotos: f.fotos, videos: f.videos,
       remitente: f.remitente, texto: f.textoOriginal || f.texto, reclamo: f.reclamo || null,
       // Altura más cercana cuando la dirección es un cruce (SISEP puede no encontrarlo).

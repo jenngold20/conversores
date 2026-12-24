@@ -647,7 +647,9 @@
     if (!f.date || !f.time) return 'DIURNO SADOFE';
     const [d, mo, y] = f.date.split('/').map(Number);
     const h = Number(f.time.split(':')[0]);
-    const finde = (dias) => [0, 6].includes(new Date(y, mo - 1, d + dias).getDay());
+    // Sábado, domingo o feriado (compartido/calles.js).
+    const esC = root.CALLES_COMPARTIDAS || {};
+    const finde = (dias) => { const x = new Date(y, mo - 1, d + dias); return esC.esFinDeSemanaOFeriado ? esC.esFinDeSemanaOFeriado(x.getFullYear(), x.getMonth() + 1, x.getDate()) : [0, 6].includes(x.getDay()); };
     if (finde(0)) return h >= 7 && h < 19 ? 'DIURNO SADOFE' : 'NOCTURNO SADOFE';
     if ((h >= 19 && finde(1)) || (h < 7 && finde(-1))) return 'NOCTURNO SADOFE';
     return h >= 19 || h < 7 ? 'TN SEMANA' : h < 13 ? 'TM SEMANA' : 'TT SEMANA';
