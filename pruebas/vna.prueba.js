@@ -92,4 +92,10 @@
     t.igual(dir('Relevamiento, Avellaneda. Avellaneda 3178, sin incidencias.'), 'Avellaneda 3178');
     t.igual(dir('Relevamiento\nAvellaneda 7C\nLocal gastronómico en Bogota 3099 justo esquina Helguera. Se observan 3 mesas'), 'Bogotá 3099');
   });
+
+  prueba('SISEP: comentario pegado a la altura y cruce con altura', (t) => {
+    const dir = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0].direccion;
+    t.igual(dir('Avellaneda al 2900 esta canal América'), 'Avellaneda 2901');
+    t.igual(dir('Relevamiento\nAvellaneda\nAv. Avellaneda y san Nicolas 400\nSin incidencias'), 'San Nicolás 401');
+  });
 })();

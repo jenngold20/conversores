@@ -174,7 +174,9 @@
     return enCalle ? enCalle[1] : sinZona;
   }
 
-  const limpiarComentario = (s) => s.replace(RE_COMENTARIO_SIN, '').replace(RE_COMENTARIO_FINAL, '')
+  // "Avellaneda 2900 esta canal América": después de la altura, un verbo suelto ya es comentario.
+  const RE_COMENTARIO_VERBO = /(\d)\s+(?:est[aá]n?|hay|se)\s+[a-záéíóúñ].*$/i;
+  const limpiarComentario = (s) => s.replace(RE_COMENTARIO_VERBO, '$1').replace(RE_COMENTARIO_SIN, '').replace(RE_COMENTARIO_FINAL, '')
     .replace(RE_CRUCE, '').replace(/[.,;]+$/, '').trim();
 
   function interseccion(linea) {

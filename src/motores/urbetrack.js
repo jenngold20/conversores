@@ -210,16 +210,18 @@
       const tieneNumero1 = /\d{1,5}[a-z]?$/i.test(partes[0]);
       const tieneNumero2 = /\d{1,5}[a-z]?$/i.test(partes[1]);
       if (tieneNumero1 && !tieneNumero2) {
-        // Usar solo la primera parte con número
-        const n = normalizarNombre(partes[0], zona);
+        // Usar solo la primera parte con número (la altura va aparte para reconocer el nombre)
+        const [, calle, altura] = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(partes[0]) || [null, partes[0], ''];
+        const n = normalizarNombre(calle, zona);
         if (n.aviso) avisos.push(n.aviso);
-        return { direccion: n.nombre, avisos };
+        return { direccion: (n.nombre + ' ' + altura).trim(), avisos };
       }
       if (tieneNumero2 && !tieneNumero1) {
         // Usar solo la segunda parte con número
-        const n = normalizarNombre(partes[1], zona);
+        const [, calle, altura] = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(partes[1]) || [null, partes[1], ''];
+        const n = normalizarNombre(calle, zona);
         if (n.aviso) avisos.push(n.aviso);
-        return { direccion: n.nombre, avisos };
+        return { direccion: (n.nombre + ' ' + altura).trim(), avisos };
       }
       // Si ambas o ninguna tiene número, mantener intersección
       const a = normalizarNombre(partes[0], zona), b = normalizarNombre(partes[1], zona);
