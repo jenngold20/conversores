@@ -138,6 +138,7 @@
   ['almirante brown', 'almirante', 'alte brown', 'almte brown', 'brown'].forEach((k) => CALLE_CLAVE.set(k, 'Alte. Brown')); // así la busca SISEP
   CALLE_CLAVE.set('new york', 'Nueva York'); // Plaza Arenales
   CALLE_CLAVE.set('alma fuerte', 'Almafuerte'); // se escribe todo junto
+  CALLE_CLAVE.set('joaquin b gonzalez', 'Joaquín V González'); // la B es un error de tipeo frecuente en los chats
   CALLE_CLAVE.set('peron', 'Juan Domingo Perón'); // "Perón" solo
   // Abreviaturas de José León Suárez que escriben en el chat
   ['j.l. suares', 'j.l suares', 'jl suares', 'j.l. suarez'].forEach((k) => CALLE_CLAVE.set(k, 'José León Suárez'));

@@ -111,10 +111,13 @@
     + '(?:(?:a\\s+la\\s+)?altura\\s+(?:del?\\s+|al\\s+)?|al\\s+|del\\s+|(?:n[°º]|nro\\.?|n[uú]mero)\\s*)?'
     + '(\\d{1,5})(?![\\wáéíóúñ°º:])(?!\\s+de\\s+[a-z])(?:\\s*(?:\\/|\\by\\b|\\bal\\b)\\s*\\d{1,5}(?![\\w:]))?', 'i');
   const RE_SOLO_CALLE_ZONA = /^(?:(?:calle|peatonal)\s+)?(?:florida|avellaneda)$/i;
+  // "Manzana 1" / "Mz 2" solos en una línea: es el sector del perímetro, no la dirección (la calle viene en otra línea).
+  const RE_SOLO_MANZANA = /^(?:manzana|mz[an]*)\.?\s*\d{1,2}$/i;
   function lineasCalleZona(lineas) {
     const out = [];
     for (let i = 0; i < lineas.length; i++) {
       let l = String(lineas[i] || '').trim();
+      if (RE_SOLO_MANZANA.test(l)) continue;
       const sig = String(lineas[i + 1] || '').trim();
       if (RE_SOLO_CALLE_ZONA.test(l) && /^(?:(?:a\s+la\s+)?altura\s+(?:del?\s+)?|al\s+|n[°º]\s*)?\d{2,4}$/i.test(sig)) { l += ' ' + sig; i++; }
       // "Florida esq. Lavalle", "Florida entre Lavalle y Tucumán" → "Florida y Lavalle"

@@ -70,4 +70,9 @@
     t.igual(json.filas.length, 1);
     t.igual(json.filas[0].precintos, []);
   });
+
+  prueba('SISEP: "Manzana 1" no es la dirección y "Joaquín B. González" es Joaquín V González', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento Avellaneda\nManzana 1\nJoaquín B. González 475']), PATRULLA, null);
+    t.igual(r.filas[0].direccion, 'Joaquín V González 475');
+  });
 })();
