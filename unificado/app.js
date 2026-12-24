@@ -1,11 +1,8 @@
 (function () {
   const VNA = window.VNA, UB = window.UrbeTransform;
-  const PERFIL = 'distrito-govna';
   const IMG_RE = /\.(jpe?g|png|webp|gif|heic|mp4|opus|ogg|m4a|pdf)$/i;
-  const USIG = 'https://ws.usig.buenosaires.gob.ar/rest/normalizar_y_geocodificar_direcciones?';
-  const USIG_REV = 'https://ws.usig.buenosaires.gob.ar/geocoder/2.2/reversegeocoding?';
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const CALLES = window.CALLES_COMPARTIDAS, Usig = window.Usig;
+  const { $, esc, bajar, bajarXlsx } = window.Utilidades;
 
   let filas = [], chatNombre = '', chatTexto = '', nombresFotos = null;
   let subnivelDeTitulo = false, zonaDeTitulo = false, corriendoUsig = false;
@@ -228,81 +225,55 @@
   }
 
   // ---------- USIG: nombres que el motor no conoce y altura que no existe ----------
-  const sinAc = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const CONECTORES_UI = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
-  function nombreOficial(calle) {
-    let s = String(calle).replace(/\s+(AV|CALLE|PJE|PASAJE)\.?$/i, '').replace(/^del\s+/i, '').trim();
-    if (s.includes(',')) { const [a, b] = s.split(',').map((x) => x.trim()); s = b + ' ' + a; }
-    return s.split(/\s+/).map((p, i) => (i > 0 && CONECTORES_UI.includes(p.toLowerCase()) ? p.toLowerCase()
-      : p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())).join(' ');
-  }
-  function parecida(escrito, oficial) {
-    const tokens = (s) => sinAc(s).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((t) => t.length >= 3);
-    const a = tokens(escrito), b = tokens(oficial);
-    return a.length > 0 && a.every((t) => b.includes(t));
-  }
-
-  // "Asamblea y Emilio Mitre" → "Asamblea 999": la puerta más cercana a la esquina, sobre una de las dos calles.
-  async function alturaDeCruceUsig(dir) {
-    const r = await fetch(USIG + new URLSearchParams({ calle: dir.replace(/\bAv\.\s*/gi, 'Av '), altura: '', desambiguar: '1' }));
-    const datos = await r.json();
-    const g = datos.GeoCodificacion;
-    const cruces = ((datos.Normalizacion || {}).DireccionesCalleCalle || {}).direcciones || [];
-    if (!g || !cruces.length) return '';
-    const q = await fetch(USIG_REV + new URLSearchParams({ x: g.x, y: g.y }));
-    const p = JSON.parse((await q.text()).trim().replace(/^\(|\);?$/g, ''));
-    const propias = [cruces[0].Calle1, cruces[0].Calle2];
-    const elegida = [p.puerta, p.altura_impar, p.altura_par].map((t) => /^(.*?)\s+(\d+)$/.exec(t || ''))
-      .find((m) => m && propias.includes(m[1]));
-    return elegida ? `${nombreOficial(elegida[1])} ${elegida[2]}` : '';
-  }
-
+  // Verifica cada dirección distinta una sola vez, de a varias a la vez (compartido/usig.js).
   async function usigVerificar(progreso) {
     const unicas = [...new Set(filas.filter((f) => f.incluir && f.direccion).map((f) => f.direccion))];
-    let n = 0;
-    for (const dir of unicas) {
-      n++; progreso(n, unicas.length);
+    const filasDe = (dir) => filas.filter((f) => f.direccion === dir);
+    let fallo = false;
+
+    async function verificar(dir) {
+      if (fallo) return;
       if (/ y /i.test(dir)) { // cruce: se busca la altura más cercana, para SISEP
-        if (((window.CALLES_COMPARTIDAS || {}).alturaDeCruce || (() => ''))(dir)) continue;
+        if (CALLES.alturaDeCruce(dir)) return;
         try {
-          const alt = await alturaDeCruceUsig(dir);
-          for (const f of filas) if (f.direccion === dir) {
+          const alt = await Usig.alturaDeCruce(dir);
+          for (const f of filasDe(dir)) {
             f.direccionAlt = alt;
             f.notas.push(alt ? `cruce: en SISEP se busca "${alt}"` : 'cruce que USIG no encuentra (revisar)');
           }
         } catch (e) { /* sin conexión: queda el cruce tal cual */ }
-        continue;
+        return;
       }
       const m = /^(.*?)\s+(\d{1,5}[a-z]?)$/i.exec(dir);
-      if (!m) continue;
+      if (!m) return;
       const nombre = m[1].replace(/^Av\.\s+/, '');
       // Calles que el operador confirmó en el callejero (Urbetrack): no se consultan en USIG dentro de su rango.
-      if (UB.esVerificada(nombre, m[2])) { for (const f of filas) if (f.direccion === dir) f.usig = 'ok'; continue; }
+      if (UB.esVerificada(nombre, m[2])) { for (const f of filasDe(dir)) f.usig = 'ok'; return; }
       const aprender = UB.normalizarNombre(nombre, '').aviso;
       // USIG a veces necesita "Av." (Avellaneda, Corrientes...): se prueba con y sin el prefijo.
       const candidatos = [...new Set([m[1].replace(/^Av\.\s+/, 'Av '), 'Av ' + nombre, nombre])];
       try {
-        let norm = {}, dirs = [], ok = false;
+        let r = { tipo: undefined, direcciones: [] };
         for (const calle of candidatos) {
-          const r = await fetch(USIG + new URLSearchParams({ calle, altura: m[2], desambiguar: '1' }));
-          const datos = await r.json();
-          norm = datos.Normalizacion || {};
-          dirs = (norm.DireccionesCalleAltura && norm.DireccionesCalleAltura.direcciones) || [];
-          if (norm.TipoResultado === 'DireccionNormalizada') { ok = true; break; }
+          r = await Usig.normalizar(calle, m[2]);
+          if (r.tipo === 'DireccionNormalizada') break;
         }
+        const ok = r.tipo === 'DireccionNormalizada';
         // Nombre que el motor no conoce: se aprende el nombre oficial si coincide con el escrito.
-        if (aprender && ok && dirs.length) {
-          const oficial = nombreOficial(dirs[0].Calle);
-          if (parecida(nombre, oficial)) UB.registrarCalle(oficial);
+        if (aprender && ok && r.direcciones.length) {
+          const oficial = Usig.nombreOficial(r.direcciones[0].Calle);
+          if (Usig.parecida(nombre, oficial)) UB.registrarCalle(oficial);
         }
         // "Ambiguedad": USIG encontró la altura en varias calles con ese nombre. Vale si una coincide con el nombre escrito.
-        const ambiguo = norm.TipoResultado === 'Ambiguedad' && dirs.some((c) => parecida(nombre, nombreOficial(c.Calle)));
-        for (const f of filas) if (f.direccion === dir) f.usig = (ok || ambiguo) ? 'ok' : 'no';
+        const ambiguo = r.tipo === 'Ambiguedad' && r.direcciones.some((c) => Usig.parecida(nombre, Usig.nombreOficial(c.Calle)));
+        for (const f of filasDe(dir)) f.usig = (ok || ambiguo) ? 'ok' : 'no';
       } catch (e) {
-        return 'No se pudo consultar USIG. Revisá la conexión o desmarcá la opción.';
+        fallo = true;
       }
     }
-    return null;
+
+    await Usig.enParalelo(unicas, verificar, progreso);
+    return fallo ? 'No se pudo consultar USIG. Revisá la conexión o desmarcá la opción.' : null;
   }
 
   // Tipos que solo existen en Urbetrack (Reclamo, Hoja de ruta, Punto crónico, Patrulla, Derivado).
@@ -436,13 +407,6 @@
   ['desde', 'hasta'].forEach((id) => $(id).addEventListener('change', renderTabla));
   $('limpiarFechas').addEventListener('click', () => { $('desde').value = ''; $('hasta').value = ''; renderTabla(); });
 
-  function bajar(contenido, nombre, tipo) {
-    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
-    const a = document.createElement('a');
-    a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   $('descargarSisep').addEventListener('click', () => {
     const json = VNA.filasAJson(filasParaCargar().sisep, chatNombre);
     bajar(JSON.stringify(json, null, 2), `vna_filas_${chatNombre || 'chat'}.json`, 'application/json');
@@ -452,9 +416,7 @@
     const salida = filasParaCargar().urbe;
     if (!salida.length) { alert('No hay filas para Urbetrack.'); return; }
     const filasXlsx = salida.map((f) => ({ ...f, files: (f.files || []).join('|') }));
-    const fecha = salida[0].date ? salida[0].date.split('/').reverse().join('-') : new Date().toISOString().slice(0, 10);
-    const bytes = UB.crearXlsx(UB.COLUMNAS_URBETRACK, filasXlsx, 'Incidencias');
-    bajar(bytes, `records-${PERFIL}-manual-${fecha}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    bajarXlsx(UB.crearXlsx(UB.COLUMNAS_URBETRACK, filasXlsx, 'Incidencias'), salida[0].date);
   });
 
   llenarZonas();

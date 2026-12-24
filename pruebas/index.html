@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Pruebas</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; color: #27223a; }
+  h1 { font-size: 20px; }
+  li { list-style: none; }
+  .ok::before { content: '✔ '; color: #1d6845; }
+  .mal::before { content: '✘ '; color: #9c2e47; }
+  .mal { color: #9c2e47; }
+</style>
+</head>
+<body>
+<h1>Pruebas del conversor <small id="resumen">…</small></h1>
+<ul id="lista"></ul>
+<script src="../compartido/calles.js"></script>
+<script src="../sisep/vna-logica.js"></script>
+<script src="../urbetrack/urbe-logica.js"></script>
+<script src="../compartido/utilidades.js"></script>
+<script src="../compartido/usig.js"></script>
+<script src="marco.js"></script>
+<script src="datos.js"></script>
+<script src="vna.prueba.js"></script>
+<script src="urbe.prueba.js"></script>
+<script src="usig.prueba.js"></script>
+<script>
+  Marco.correr().then(({ filas, fallos }) => {
+    document.getElementById('lista').innerHTML = filas.map((f) =>
+      `<li class="${f.ok ? 'ok' : 'mal'}">${f.nombre}${f.ok ? '' : ' — ' + f.error.replace(/</g, '&lt;')}</li>`).join('');
+    document.getElementById('resumen').textContent = fallos.length ? `FALLAN ${fallos.length} de ${filas.length}` : `TODAS BIEN (${filas.length})`;
+    document.title = fallos.length ? 'FALLAN' : 'TODAS BIEN';
+  });
+</script>
+</body>
+</html>

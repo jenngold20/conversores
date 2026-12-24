@@ -1,0 +1,73 @@
+// Pruebas del motor de SISEP (sisep/vna-logica.js).
+(function () {
+  'use strict';
+  const { prueba } = Marco;
+  const { chat } = Datos;
+  const VNA = window.VNA;
+  const PATRULLA = { operativo: 'Venta ilegal', subnivel: 'Patrulla' };
+
+  prueba('SISEP: clasifica secuestro, relevamiento y disuasión', (t) => {
+    const r = VNA.convertir(chat(
+      ['3:01', 'Secuestro\nAv Caseros 1100\nAs 12345\nMantero'],
+      ['3:11', 'Relevamiento\nPepirí 100\nSin incidencias'],
+      ['3:31', 'Disuasión\nAv Caseros 1400\nMantero'],
+    ), PATRULLA, null);
+    t.igual(r.resumen.total, 3);
+    t.igual(r.filas.map((f) => [f.tipo, f.subclasif, f.acta]),
+      [['Secuestro', 'MANTERO', 'AS12345'], ['No secuestro', 'SIN INCIDENCIAS', ''], ['No secuestro', 'MANTERO', '']]);
+  });
+
+  prueba('SISEP: una altura terminada en 00 se ajusta a la siguiente', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento\nPepirí 100\nSin incidencias']), PATRULLA, null);
+    t.igual(r.filas[0].direccion, 'Pepirí 101');
+    t.igual(r.resumen.alturasAjustadas, 1);
+  });
+
+  prueba('SISEP: sin ajuste de altura la dirección queda como se escribió', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento\nPepirí 100\nSin incidencias']), { ...PATRULLA, alturaAjuste: false }, null);
+    t.igual(r.filas[0].direccion, 'Pepirí 100');
+  });
+
+  prueba('SISEP: sábado y feriado son turno SADOFE; un día hábil no', (t) => {
+    const sabado = VNA.convertir(chat(['3:11', 'Relevamiento\nPepirí 150\nSin incidencias']), PATRULLA, null);
+    t.igual(sabado.filas[0].turno, 'Turno diurno SADOFE');
+    const habil = '23/12/2026, 3:11 p. m. - Persona Uno: IMG-1.jpg (archivo adjunto)\nRelevamiento\nPepirí 150\nSin incidencias\n';
+    t.igual(VNA.convertir(habil, PATRULLA, null).filas[0].turno, 'Turno tarde');
+    const feriado = habil.replace('23/12', '25/12');
+    t.igual(VNA.convertir(feriado, PATRULLA, null).filas[0].turno, 'Turno diurno SADOFE');
+  });
+
+  prueba('SISEP: dos rubros en un relevamiento van como principal y extra', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento\nPepirí 150\nUn mantero y una parrilla']), PATRULLA, null);
+    const json = VNA.filasAJson(r.filas, 'chat').filas[0];
+    t.igual(json.subclasif, 'PARRILLA');
+    t.igual(json.subclasifExtra, ['MANTERO']);
+  });
+
+  prueba('SISEP: "Fuera de operatoria" no pide zona ni subnivel', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento\nPepirí 150\nSin incidencias']), { operativo: 'Fuera de operatoria', subnivel: '' }, null);
+    t.igual(r.filas[0].errores, []);
+    t.igual(r.filas[0].estado, 'lista');
+  });
+
+  prueba('SISEP: precintos del acta de secuestro', (t) => {
+    t.igual(VNA.precintosDe('G123 | Bazar | vasos | 10; 456 | Bebidas | latas | 24'), [
+      { numero: '123', categoria: 'No comestibles', rubro: 'Bazar', articulo: 'vasos', cantidad: '10' },
+      { numero: '456', categoria: 'Alimentos y bebidas', rubro: 'Bebidas', articulo: 'latas', cantidad: '24' },
+    ]);
+    t.igual(VNA.precintosDe(''), []);
+  });
+
+  prueba('SISEP: la fila sin foto no es "lista"', (t) => {
+    const r = VNA.convertir(chat(['3:11', 'Relevamiento\nPepirí 150\nSin incidencias', false]), PATRULLA, null);
+    t.cierto(r.filas.length === 0 || r.filas[0].estado !== 'lista', 'una fila sin foto nunca debe quedar lista');
+  });
+
+  prueba('SISEP: el JSON lleva versión de formato y las filas', (t) => {
+    const r = VNA.convertir(chat(['3:01', 'Secuestro\nAv Caseros 1100\nAs 12345\nMantero']), PATRULLA, null);
+    const json = VNA.filasAJson(r.filas, 'chat');
+    t.igual(json.schema, 'vna-filas-v2');
+    t.igual(json.filas.length, 1);
+    t.igual(json.filas[0].precintos, []);
+  });
+})();
