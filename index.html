@@ -42,6 +42,11 @@
         </span>
       </label>
     </div>
+    <ul class="ayuda">
+      <li>El nombre del chat define el operativo: <em>futbol</em>, <em>evento</em>, <em>maraton</em>, <em>patrulla</em>…</li>
+      <li>Las filas sin foto no salen en ninguna descarga.</li>
+      <li>Si hay internet, activá la verificación de calles en USIG.</li>
+    </ul>
   </section>
 
   <section class="card">
@@ -75,21 +80,30 @@
 </div>
 
 <section class="card" style="margin-top:20px">
-  <div class="step-head between">
-    <div class="grow">
-      <span class="step-num">3</span>
-      <div><h2>Revisión y descarga</h2><p>Corregí primero las que están para revisar. Cada fila pasa sola a su bloque cuando queda bien.</p></div>
-    </div>
-    <div class="actions">
-      <button class="btn btn-menta" id="descargarSisep" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> SISEP (JSON)</button>
-      <button class="btn btn-ghost" id="descargarChat" disabled title="El mismo chat con las calles, actas e infractores corregidos, para Urbetrack">Chat corregido (.txt)</button>
-      <button class="btn btn-ghost" id="descargarReporte" disabled title="Qué se cambió o se borró del chat, y qué quedó para revisar a mano">Reporte de cambios (.txt)</button>
-      <button class="btn btn-primary" id="descargarUrbe" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Urbetrack (Excel)</button>
-    </div>
+  <div class="step-head">
+    <span class="step-num">3</span>
+    <div><h2>Revisión y descarga</h2><p>Corregí primero las que están para revisar. Cada fila pasa sola a su bloque cuando queda bien.</p></div>
   </div>
 
   <div id="resumen" class="stats"></div>
   <div id="avisos"></div>
+
+  <div class="export">
+    <div class="export-card sisep">
+      <span class="export-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="m10 13-2 2 2 2"/><path d="m14 13 2 2-2 2"/></svg></span>
+      <div class="export-text"><b>SISEP</b><span>JSON para el script de carga · <strong id="nSisep">0</strong> filas</span></div>
+      <button class="btn btn-sisep" id="descargarSisep" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Descargar JSON</button>
+    </div>
+    <div class="export-card urbe">
+      <span class="export-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 4v16"/></svg></span>
+      <div class="export-text"><b>Urbetrack</b><span>Excel para la carga rápida · <strong id="nUrbe">0</strong> filas</span></div>
+      <button class="btn btn-urbe" id="descargarUrbe" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Descargar Excel</button>
+    </div>
+  </div>
+  <p class="otros">Otros archivos:
+    <button class="link" id="descargarChat" disabled title="El mismo chat con las calles, actas e infractores corregidos, para Urbetrack">chat corregido (.txt)</button> ·
+    <button class="link" id="descargarReporte" disabled title="Qué se cambió o se borró del chat, y qué quedó para revisar a mano">reporte de cambios (.txt)</button>
+  </p>
 
   <div class="filtro" id="filtro" hidden>
     <label class="field"><span class="field-label">Desde</span><input type="date" id="desde"></label>

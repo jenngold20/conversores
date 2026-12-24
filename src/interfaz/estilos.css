@@ -39,6 +39,9 @@ td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: t
   --rose: #fbdee5;   --rose-ink: #9c2e47;   --rose-line: #f4bccb;
   --sky: #dbebfb;    --sky-ink: #235987;    --sky-line: #b7d5f3;
   --stone: #efecf4;  --stone-ink: #6c6685;
+  /* Un color por sistema: se repite en botones, tarjetas de descarga y avisos */
+  --sisep: #2563c9;  --sisep-soft: #e6eefc;  --sisep-line: #bcd0f5;  --sisep-ink: #163f87;
+  --urbe: #e0702a;   --urbe-soft: #fdeee2;   --urbe-line: #f6cfb3;   --urbe-ink: #8a3f0e;
   /* Forma */
   --r-lg: 22px;
   --r-md: 14px;
@@ -274,3 +277,67 @@ td.fecha { white-space: normal; min-width: 104px; }
 }
 .etiqueta { display: inline-block; padding: 3px 10px; border-radius: 99px; background: var(--sky); color: var(--sky-ink); font-size: 12px; font-weight: 600; }
 .oculta { display: none; }
+
+/* =====================================================================
+   Diseño: encabezado, descargas por sistema y detalles
+   ===================================================================== */
+
+/* ---------- Encabezado ---------- */
+.top {
+  position: relative; overflow: hidden; padding: 30px 36px; border-radius: 28px; color: #fff;
+  background:
+    radial-gradient(520px 260px at 92% -20%, rgba(255, 255, 255, .22), transparent 60%),
+    radial-gradient(420px 240px at 0% 120%, rgba(224, 112, 42, .35), transparent 60%),
+    linear-gradient(115deg, #3b2a80 0%, #4f3fb5 45%, #2563c9 100%);
+  box-shadow: 0 18px 40px -22px rgba(59, 42, 128, .7);
+}
+.top .logo { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); backdrop-filter: blur(4px); }
+.top .eyebrow { color: rgba(255, 255, 255, .72); }
+.top h1 { color: #fff; }
+.top .lede { color: rgba(255, 255, 255, .88); }
+.top .chip { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+
+/* ---------- Tarjetas: pasos numerados ---------- */
+.card { transition: box-shadow .2s; }
+.step-num { background: linear-gradient(140deg, #e7defd, #d3e2fb); color: var(--accent-ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7); }
+.ayuda { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; color: var(--muted); font-size: 13px; }
+.ayuda li { position: relative; padding-left: 22px; }
+.ayuda li::before { content: ""; position: absolute; left: 4px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.ayuda em { font-style: normal; font-weight: 600; color: var(--ink-2); }
+.drop { padding: 22px 20px; }
+
+/* ---------- Descargas, una por sistema ---------- */
+.export { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin: 4px 0 8px; }
+.export-card {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--r-md); border: 1px solid;
+}
+.export-card.sisep { background: var(--sisep-soft); border-color: var(--sisep-line); color: var(--sisep-ink); }
+.export-card.urbe { background: var(--urbe-soft); border-color: var(--urbe-line); color: var(--urbe-ink); }
+.export-icon { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #fff; }
+.sisep .export-icon { color: var(--sisep); box-shadow: inset 0 0 0 1px var(--sisep-line); }
+.urbe .export-icon { color: var(--urbe); box-shadow: inset 0 0 0 1px var(--urbe-line); }
+.export-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.export-text b { font: 600 18px/1.2 var(--f-display); font-variation-settings: 'SOFT' 100; }
+.export-text span { font-size: 12.5px; opacity: .85; }
+.export-text strong { font-weight: 700; }
+
+.btn-sisep { background: var(--sisep); color: #fff; box-shadow: 0 6px 16px -8px rgba(37, 99, 201, .9); }
+.btn-sisep:hover:not(:disabled) { background: #1d52a8; }
+.btn-urbe { background: var(--urbe); color: #fff; box-shadow: 0 6px 16px -8px rgba(224, 112, 42, .9); }
+.btn-urbe:hover:not(:disabled) { background: #c85f1d; }
+.btn-sisep:focus-visible { box-shadow: 0 0 0 4px rgba(37, 99, 201, .28); }
+.btn-urbe:focus-visible { box-shadow: 0 0 0 4px rgba(224, 112, 42, .3); }
+
+.otros { margin: 4px 2px 18px; font-size: 12.5px; color: var(--muted); }
+.link {
+  font: inherit; font-weight: 600; color: var(--ink-2); background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px;
+}
+.link:hover:not(:disabled) { color: var(--accent-strong); text-decoration-color: currentColor; }
+.link:disabled { opacity: .45; cursor: default; }
+.link:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 4px; }
+
+/* ---------- Tabla ---------- */
+th { background: linear-gradient(#faf8fe, #f3effb); }
+tbody tr:hover { background: #f8f5fe; }
+.table-wrap { box-shadow: 0 1px 2px rgba(39, 34, 58, .04); }

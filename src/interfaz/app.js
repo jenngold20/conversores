@@ -218,8 +218,9 @@
     const stat = (cls, n, l, ir) => `<${ir ? `a href="#bloque-${ir}"` : 'div'} class="stat ${cls}"><span class="stat-n">${n}</span><span class="stat-l">${l}</span></${ir ? 'a' : 'div'}>`;
     $('resumen').innerHTML = !filas.length ? '' :
       stat('s-revisar', cuantas('revisar'), 'Para revisar', 'revisar') + stat('s-nocarga', cuantas('no se carga'), 'No se cargan', 'nocarga') +
-      stat('s-lista', cuantas('lista'), 'Listas para cargar', 'lista') +
-      stat('s-total', sisep.length, 'Salen para SISEP') + stat('s-altura', urbe.length, 'Salen para Urbetrack');
+      stat('s-lista', cuantas('lista'), 'Listas para cargar', 'lista');
+    $('nSisep').textContent = sisep.length;
+    $('nUrbe').textContent = urbe.length;
     $('avisos').innerHTML = fuera.length ? 'No salen en ninguna de las dos descargas hasta corregirlas: ' + fuera.map(esc).join(' · ') : '';
     $('avisos').classList.toggle('alerta', fuera.length > 0);
     $('descargarSisep').disabled = !filas.length || corriendoUsig;
