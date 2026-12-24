@@ -3,6 +3,7 @@
   const IMG_RE = /\.(jpe?g|png|webp|gif|heic|mp4|opus|ogg|m4a|pdf)$/i;
   const CALLES = window.CALLES_COMPARTIDAS, Usig = window.Usig;
   const { $, esc, bajar, bajarXlsx } = window.Utilidades;
+  const { dosDigitos: dos } = window.Texto;
 
   let filas = [], chatNombre = '', chatTexto = '', nombresFotos = null;
   let subnivelDeTitulo = false, zonaDeTitulo = false, corriendoUsig = false;
@@ -15,16 +16,16 @@
 
   // Fecha como la lee Urbetrack (ej. "7/12/2026, 11:28 a. m.")
   function stampDe(d) {
-    const h = d.getHours(), mm = String(d.getMinutes()).padStart(2, '0');
+    const h = d.getHours(), mm = dos(d.getMinutes());
     return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}, ${h % 12 || 12}:${mm} ${h < 12 ? 'a' : 'p'}. m.`;
   }
-  const fechaIso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const fechaIso = (d) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
 
   // Texto de la fila tal como lo lee Urbetrack.
   // Infractor que nombra el texto, con las opciones de Urbetrack.
   function infractorUrbe(texto) {
     const t = String(texto || '');
-    if (((window.CALLES_COMPARTIDAS || {}).esFoodTruck || (() => false))(t)) return 'FOOD TRUCK';
+    if (CALLES.esFoodTruck(t)) return 'FOOD TRUCK';
     const r = [[/parrilla/i, 'PARRILLA'], [/manter[oa]|\bmantas?\b/i, 'MANTERO'], [/comida artesanal/i, 'COMIDA ARTESANAL'], [/artesan/i, 'ARTESANO'],
       [/\bcomercios?\b/i, 'COMERCIO'], [/vendedor|ambulante|puesto/i, 'PUESTO DE VENTA AMBULANTE']].find(([re]) => re.test(t));
     return r ? r[1] : '';

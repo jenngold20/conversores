@@ -1,0 +1,14 @@
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correr las pruebas en un navegador sin pantalla
+        run: bash pruebas/correr.sh
