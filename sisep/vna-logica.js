@@ -13,12 +13,30 @@ const EVENTO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Pla
 // Partido de fútbol: lista del código (no verificada con captura todavía).
 const PARTIDO = ['Argentinos Juniors Estadio', 'Boca Juniors Estadio', 'River Plate Estadio', 'Ferro Estadio',
   'Huracán Estadio', 'All Boys Estadio', 'Riestra Estadio', 'San Lorenzo Estadio', 'Vélez Sarsfield Estadio', 'Otros'];
-const ZONAS_POR_OPERATIVO = { 'Venta ilegal': POLIGONOS, 'Evento masivo': EVENTO, 'Partido de fútbol': PARTIDO };
+// Fuera de operatoria: solo SISEP, sin zona ni subnivel (el formulario sigue directo en Policía).
+const ZONAS_POR_OPERATIVO = { 'Venta ilegal': POLIGONOS, 'Evento masivo': EVENTO, 'Partido de fútbol': PARTIDO, 'Fuera de operatoria': [] };
 const TIPOS = ['Secuestro', 'No secuestro', 'Acta de intimación', 'Reclamo'];
 const SUB_RELEVAMIENTO = ['MANTERO', 'PARRILLA', 'PUESTO SIN PERMISO', 'PUESTO CON PERMISO', 'VENDEDOR AMBULANTE',
   'FOOD TRUCK', 'ARTESANO', 'SIN INCIDENCIAS', 'DERIVADO', 'COMERCIO', 'COMIDA ARTESANAL', 'CARRO CARTONERO'];
 const SUB_EVENTO = ['Disuasión', 'Relevamiento sin incidencia'];
 const MAX_FOTOS = 30;
+
+// Precintos del acta de secuestro (solo SISEP). Se escriben en la tabla: "nº | rubro | artículo | cantidad; nº | ..."
+// El rubro define la categoría que pide el formulario.
+const PRECINTO_RUBROS = {
+  'No comestibles': ['Bazar', 'Bijouterie', 'Blanquería', 'Carro cartonero', 'Electrónica', 'Estructuras', 'Indumentaria',
+    'Materiales de construcción', 'Perfumería', 'Parrillas/Elementos'],
+  'Alimentos y bebidas': ['Bebidas', 'Bebida alcohólica', 'Alimentos'],
+};
+function precintosDe(s) {
+  const n = (x) => sinAcentos(x || '').trim();
+  return String(s || '').split(/\s*;\s*/).filter(Boolean).map((x) => {
+    const [numero = '', rubro = '', articulo = '', cantidad = ''] = x.split('|').map((y) => y.trim());
+    const categoria = Object.keys(PRECINTO_RUBROS).find((c) => PRECINTO_RUBROS[c].some((r) => n(r) === n(rubro))) || '';
+    const oficial = categoria ? PRECINTO_RUBROS[categoria].find((r) => n(r) === n(rubro)) : rubro;
+    return { numero: numero.replace(/^G/i, ''), categoria, rubro: oficial, articulo, cantidad };
+  });
+}
 
 // Palabras del texto → subclasificación de Relevamiento (la primera que coincide gana).
 const RE_FOOD = (root.CALLES_COMPARTIDAS || {}).reFoodTruck || /food ?truck/i;
@@ -713,7 +731,7 @@ function validar(f, nombresFotos) {
   if (f.operativo === 'Venta ilegal' && f.subnivel === 'Polígono' && !POLIGONOS.includes(f.zona)) {
     e.push(f.zona ? `Zona inválida: "${f.zona}"` : 'Falta la zona (Polígono)');
   }
-  if (lista && f.operativo !== 'Venta ilegal') {
+  if (lista && f.operativo !== 'Venta ilegal' && f.operativo !== 'Fuera de operatoria') {
     if (!f.zona) e.push('Falta el lugar del evento');
     else if (f.zona === 'Otros' && !f.zonaOtro) e.push('"Otros": falta escribir dónde se realiza el operativo');
     else if (!lista.includes(f.zona)) e.push(`Lugar inválido: "${f.zona}"`);
@@ -727,6 +745,13 @@ function validar(f, nombresFotos) {
     if (!f.clasif) e.push('Falta la clasificación');
     if (f.clasif === 'Relevamiento' && !SUB_RELEVAMIENTO.includes(f.subclasif)) e.push('Falta la subclasificación');
     if (f.clasif === 'Evento' && !SUB_EVENTO.includes(f.subclasif)) e.push('Falta la subclasificación del evento');
+  }
+  if (f.tipo === 'Secuestro') {
+    for (const p of precintosDe(f.precintos)) {
+      if (!/^\d+$/.test(p.numero)) e.push(`Precinto "${p.numero}": van solo números`);
+      if (p.rubro && !p.categoria) e.push(`Precinto ${p.numero}: el rubro "${p.rubro}" no es una opción de SISEP`);
+      if (p.cantidad && !/^\d+$/.test(p.cantidad)) e.push(`Precinto ${p.numero}: la cantidad va en números`);
+    }
   }
   if (!f.direccion) e.push('Falta la dirección');
   else if (!/\d/.test(f.direccion) && !/ y /i.test(f.direccion)) e.push('Dirección sin altura: revisar');
@@ -832,13 +857,13 @@ function filasAJson(filas, chat) {
       remitente: f.remitente, texto: f.textoOriginal || f.texto, reclamo: f.reclamo || null,
       // Altura más cercana cuando la dirección es un cruce (SISEP puede no encontrarlo).
       direccionAlt: / y /i.test(f.direccion || '') ? (((root.CALLES_COMPARTIDAS || {}).alturaDeCruce || (() => ''))(f.direccion) || f.direccionAlt || '') : '',
-      extras: extrasParaJson(f),
+      extras: extrasParaJson(f), precintos: f.tipo === 'Secuestro' ? precintosDe(f.precintos) : [],
     })),
   };
 }
 
 const API = { POLIGONOS, EVENTO, PARTIDO, ZONAS_POR_OPERATIVO, TIPOS, SUB_RELEVAMIENTO, SUB_EVENTO, REGLAS_CALLE,
-  convertir, validar, completar, filasAJson, encontradoDeActa, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
+  convertir, validar, completar, filasAJson, precintosDe, PRECINTO_RUBROS, encontradoDeActa, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 else root.VNA = API;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -323,7 +323,7 @@
     </div>
     <div class="grid">
       <label class="field"><span class="field-label">Operativo</span>
-        <select id="operativo"><option>Venta ilegal</option><option>Evento masivo</option><option>Partido de fútbol</option></select>
+        <select id="operativo"><option>Venta ilegal</option><option>Evento masivo</option><option>Partido de fútbol</option><option>Fuera de operatoria</option></select>
       </label>
       <label class="field" id="lblSubnivel"><span class="field-label">Subnivel</span>
         <select id="subnivel"><option>Polígono</option><option>Patrulla</option></select>
@@ -441,7 +441,9 @@
 
   // Tipo de archivo que espera Urbetrack para cada operativo.
   const tipoUrbe = () => ({ 'Evento masivo': 'evento', 'Partido de fútbol': 'futbol' })[$('operativo').value] || null;
-  const esVenta = () => $('operativo').value === 'Venta ilegal';
+  // Fuera de operatoria: como Venta ilegal pero sin subnivel ni zona, y solo para SISEP (Urbetrack no lo lleva).
+  const esFuera = () => $('operativo').value === 'Fuera de operatoria';
+  const esVenta = () => $('operativo').value === 'Venta ilegal' || esFuera();
 
   // Fecha como la lee Urbetrack (ej. "7/12/2026, 11:28 a. m.")
   function stampDe(d) {
@@ -571,9 +573,9 @@
     const sisep = [], urbe = [], fuera = [];
     for (const f of filas.filter((x) => x.incluir)) {
       const r = !(f.fotos || []).length ? { error: 'sin foto' } : !tieneFoto(f) ? { error: 'la foto no está en la carpeta' }
-        : !VNA.TIPOS.includes(f.tipo) ? { error: 'falta elegir el tipo' } : !f.direccion ? { error: 'falta la dirección' } : filaUrbetrackDe(f);
+        : !VNA.TIPOS.includes(f.tipo) ? { error: 'falta elegir el tipo' } : !f.direccion ? { error: 'falta la dirección' } : esFuera() ? { fila: null } : filaUrbetrackDe(f);
       if (r.error) fuera.push(`fila ${f.id}: ${r.error}`);
-      else { sisep.push(f); urbe.push(r.fila); }
+      else { sisep.push(f); if (r.fila) urbe.push(r.fila); }
     }
     return { sisep, urbe, fuera };
   }
@@ -607,7 +609,7 @@
   function renderTabla() {
     if (!filas.length) return;
     const zonas = VNA.ZONAS_POR_OPERATIVO[$('operativo').value] || [];
-    const sinZona = esVenta() && $('subnivel').value !== 'Polígono';
+    const sinZona = esVenta() && (esFuera() || $('subnivel').value !== 'Polígono');
     const filasHtml = filas.map((f, i) => {
       const subs = f.tipo === 'Secuestro' || f.tipo === 'Acta de intimación' ? VNA.SUB_RELEVAMIENTO.filter((t) => t !== 'SIN INCIDENCIAS') : f.tipo === 'No secuestro' ? (f.clasif === 'Evento' ? VNA.SUB_EVENTO : VNA.SUB_RELEVAMIENTO) : [];
       const notas = [...(!f.incluir && f.observacion ? [`<div class="err">${esc(f.observacion)}</div>`] : []), ...f.errores.map((e) => `<div class="err">${esc(e)}</div>`), ...f.notas.map((n) => `<div class="nota">${esc(n)}</div>`)].join('');
@@ -620,7 +622,7 @@
         <td class="c-sel"><select data-k="tipo">${['', ...VNA.TIPOS].map((t) => `<option ${t === f.tipo ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
         <td class="c-sel"><select data-k="subclasif"><option></option>${subs.map((t) => `<option ${t === f.subclasif ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></td>
         <td class="c-sel"><select data-k="zona">${sinZona ? '<option value="">—</option>' : '<option value=""></option>' + zonas.map((z) => `<option ${z === f.zona ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></td>
-        <td class="c-acta"><input type="text" data-k="acta" value="${esc(f.acta)}"></td>
+        <td class="c-acta"><input type="text" data-k="acta" value="${esc(f.acta)}">${f.tipo === 'Secuestro' ? `<input type="text" data-k="precintos" value="${esc(f.precintos || '')}" placeholder="Precintos (solo SISEP): nº | rubro | artículo | cantidad; …" title="Un precinto: nº | rubro | artículo | cantidad. Varios: separados con punto y coma. Rubros: ${esc(Object.values(VNA.PRECINTO_RUBROS).flat().join(', '))}" style="margin-top:4px">` : ''}</td>
         <td><span class="fotos${(f.fotos || []).length ? '' : ' cero'}">${(f.fotos || []).length}</span></td>
       </tr>`;
     });
@@ -765,7 +767,7 @@
 
   async function convertir() {
     if (!chatTexto) return;
-    const cfg = { operativo: $('operativo').value, subnivel: $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
+    const cfg = { operativo: $('operativo').value, subnivel: esFuera() ? '' : $('subnivel').value, zona: $('zona').value, ventanaMin: 5,
       reglas: $('reglas').checked, alturaAjuste: $('altura').checked };
     filas = VNA.convertir(chatTexto, cfg, nombresFotos).filas;
     // Dirección que SISEP no pudo leer: se toma la del motor de Urbetrack, que leyó el mismo mensaje.
@@ -805,8 +807,8 @@
     $('zona').innerHTML = '<option value="">— elegir —</option>' + lista.map((z) => `<option>${esc(z)}</option>`).join('');
     if (lista.includes(actual)) $('zona').value = actual;
     mostrarOtro();
-    $('lblSubnivel').style.display = esVenta() ? '' : 'none';
-    $('lblZona').style.display = (esVenta() && $('subnivel').value === 'Polígono' && !zonaDeTitulo) || !esVenta() ? '' : 'none';
+    $('lblSubnivel').style.display = esVenta() && !esFuera() ? '' : 'none';
+    $('lblZona').style.display = esFuera() ? 'none' : (esVenta() && $('subnivel').value === 'Polígono' && !zonaDeTitulo) || !esVenta() ? '' : 'none';
   }
 
   $('zona').addEventListener('change', mostrarOtro);
@@ -824,7 +826,7 @@
     $('dropCarpeta').classList.add('has-file');
 
     // Título del chat (Venta ilegal): "patrulla" → subnivel Patrulla; una zona del polígono → zona del chat.
-    if (esVenta()) {
+    if (esVenta() && !esFuera()) {
       if (subnivelDeTitulo) $('subnivel').value = 'Polígono';
       subnivelDeTitulo = false;
       if (/patrulla/i.test(chatNombre)) { $('subnivel').value = 'Patrulla'; subnivelDeTitulo = true; }
@@ -852,7 +854,7 @@
     const f = filas[Number(tr.dataset.i)];
     const k = ev.target.dataset.k;
     if (k === 'incluir') f.incluir = ev.target.checked;
-    else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona') f[k] = ev.target.value.trim();
+    else if (k === 'direccion' || k === 'acta' || k === 'tipo' || k === 'subclasif' || k === 'zona' || k === 'precintos') f[k] = ev.target.value.trim();
     if (k === 'tipo') f.subExtra = []; // el segundo rubro era del tipo anterior
     if (k === 'tipo' && ev.target.value !== 'No secuestro') f.subclasif = /^(Secuestro|Acta)/.test(f.tipo) ? VNA.encontradoDeActa(f.texto) : '';
     if (k === 'direccion') { f.usig = null; f.direccionAlt = ''; f.notas = f.notas.filter((n) => !n.startsWith('normalizada') && !n.includes('(verificar)')); normalizarFila(f); }
