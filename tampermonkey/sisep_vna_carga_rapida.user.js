@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SISEP VNA - carga rápida
 // @namespace    local.vna
-// @version      2.0.6.8
+// @version      2.0.6.9
 // @description  Carga en el formulario VENTA NO AUTORIZADA de SISEP las filas del JSON que genera el conversor de chats de WhatsApp, con las fotos de la carpeta. Envía solo si se marca ENVIAR, con confirmación antes de empezar.
 // @match        https://sisep.seguridadciudad.gob.ar/v3.0/apps/formularios/*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
@@ -956,6 +956,22 @@ async function vnaElegirEn(campo, valor, nombre) {
   await vnaAsentar(250);
 }
 
+// Zona del polígono. Normalmente el campo se llama "Polígono"; si SISEP lo renombra, se usa el desplegable que
+// aparece justo después de "Venta ilegal". Si no aparece ninguno, el error dice qué campos hay en pantalla.
+async function vnaElegirPoligono(zona) {
+  const siguienteDeVentaIlegal = () => {
+    const campos = Array.from((vnaForm() || document).querySelectorAll('.field')).filter((c) => c.querySelector('ng-select'));
+    const i = campos.indexOf(vnaCampoOpt('Venta ilegal'));
+    return i >= 0 ? campos[i + 1] || null : null;
+  };
+  const campo = await vnaEsperar(() => vnaCampoOpt('Polígono') || vnaCampoOpt('Zona') || siguienteDeVentaIlegal());
+  if (!campo) {
+    const vistos = vnaEtiquetas().map((l) => vnaLimpiarTexto(l.textContent)).filter(Boolean).slice(0, 14).join(' | ');
+    throw new Error(`No apareció el campo "Polígono" (esperaba elegir "${zona}"). Campos en pantalla: ${vistos}`);
+  }
+  await vnaElegirEn(campo, zona, 'Polígono');
+}
+
 // Desplegable por etiqueta. esperar=true: el campo puede tardar en aparecer (cascada).
 async function vnaElegir(etiqueta, valor, esperar = false) {
   const campo = await vnaEsperar(() => vnaCampoOpt(etiqueta));
@@ -1415,7 +1431,7 @@ async function vnaCargarFila(fila, archivosPorNombre) {
   if (fila.operativo === 'Venta ilegal') {
     const sub = vnaSubnivelForm(fila.subnivel);
     await vnaElegir('Venta ilegal', sub, true);
-    if (sub === 'Polígono') await vnaElegir('Polígono', fila.zona, true);
+    if (sub === 'Polígono') await vnaElegirPoligono(fila.zona);
   } else if (fila.operativo !== 'Fuera de operatoria') {
     await vnaElegir(fila.operativo, fila.zona, true); // Evento masivo / Partido de fútbol: el desplegable se llama igual
     if (fila.zona === 'Otros') {
@@ -1569,7 +1585,7 @@ const VNA_URL_CONVERSOR = 'https://jenngold20.github.io/conversores/';
 // Filas ya cargadas en este navegador: no se vuelven a cargar hasta tocar "Olvidar cargadas".
 const VNA_LS_CARGADAS = 'vna_cargadas_v1';
 
-const VNA_VERSION = '2.0.6.8 rápida, con reclamos';
+const VNA_VERSION = '2.0.6.9 rápida, con reclamos';
 // Apps Script que escribe cada error en una hoja de Drive (ver registro_errores_apps_script.gs).
 // Por defecto usa la planilla compartida; desde el panel ("Registro de errores") se puede cambiar o desactivar.
 const VNA_LS_REGISTRO = 'vna_url_registro_v2';
