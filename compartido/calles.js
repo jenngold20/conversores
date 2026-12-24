@@ -3,6 +3,9 @@
 (function (root) {
   'use strict';
 
+  const TEXTO = root.Texto || (typeof require === 'function' ? require('./texto.js') : null);
+  if (!TEXTO) throw new Error('Falta cargar compartido/texto.js antes de este archivo');
+
   // Dirección que se carga cuando una fila no tiene ninguna (y también para "interior del parque"), por zona.
   // Las zonas con reglas propias en cada herramienta (Corrientes Cultural, Avellaneda, Mataderos) no están acá.
   const SIN_DIRECCION = {
@@ -64,7 +67,7 @@
     'arribenos y juramento': 'Juramento 1695',
     'honduras y costa rica': 'Honduras 5001', // ese cruce no existe (son paralelas): la plaza, por Honduras
   };
-  const claveCruce = (d) => String(d || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const claveCruce = (d) => TEXTO.sinAcentos(d)
     .replace(/\b(av|avda|avenida)\b\.?\s*/g, '').replace(/\s+/g, ' ').trim();
 
   // Food truck, escrito como sea: "foodtruck", "food-truck", "foot truck", "fud trak", "truck", "camión de comida".
@@ -140,7 +143,7 @@
   const RE_CABECERA = /^[\u200e\u200f\ufeff]*\[?\d{1,2}\/\d{1,2}\/\d{2,4},? \d{1,2}:\d{2}/;
   const RE_SECTOR = /^[^a-záéíóúñ0-9]*sector\s*(?:n[°º]?\s*)?\d{1,2}(?!\d)[^a-záéíóúñ0-9]*(.*)$/i;
   const RE_TIPO_ESCRITO = /^[^a-záéíóúñ0-9]*(?:relevamiento|secuestro|disu[a-záéíóú]*n|evento|hoja de ruta|punto cr[oó]nico|patrulla|derivad[oa]|reclamo|(?:acta\s+(?:de\s+)?)?intimaci[oó]n)\b/i;
-  const sinTildes = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const sinTildes = TEXTO.palabras;
   // Barrios que no son zona de carga (Retiro, Constitución, Liniers y Mataderos sí lo son: no se sacan).
   const BARRIOS = new Set(['agronomia', 'almagro', 'balvanera', 'barracas', 'belgrano', 'boedo', 'caballito', 'chacarita', 'coghlan', 'colegiales',
     'flores', 'floresta', 'la boca', 'la paternal', 'paternal', 'monserrat', 'montserrat', 'monte castro', 'nueva pompeya', 'pompeya', 'nunez', 'palermo',
@@ -221,8 +224,19 @@
   // ¿La fecha (año, mes 1-12, día) es sábado, domingo o feriado?
   function esFinDeSemanaOFeriado(y, m, d) {
     const x = new Date(y, m - 1, d);
-    const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    const iso = x.getFullYear() + '-' + TEXTO.dosDigitos(x.getMonth() + 1) + '-' + TEXTO.dosDigitos(x.getDate());
     return x.getDay() === 0 || x.getDay() === 6 || FERIADOS.has(iso);
+  }
+
+  // Franja SADOFE de un instante (Date): 'diurno' (07-19 de sábado, domingo o feriado), 'nocturno' (la noche que toca
+  // un día así: desde el viernes a las 19 hasta el lunes a las 7) o null si es un día hábil.
+  function franjaSadofe(dt) {
+    const h = dt.getHours();
+    const finde = (mas) => { const x = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + mas); return esFinDeSemanaOFeriado(x.getFullYear(), x.getMonth() + 1, x.getDate()); };
+    if (finde(0) && h >= 7 && h < 19) return 'diurno';
+    if (h < 7 && (finde(-1) || finde(0))) return 'nocturno';
+    if (h >= 19 && (finde(0) || finde(1))) return 'nocturno';
+    return null;
   }
 
   // Pedido de reclamo reenviado, sin la palabra "Reclamo" adelante: "S01234567/26 LLERENA 3150".
@@ -246,6 +260,7 @@
     textoParque3F,
     feriados: FERIADOS,
     esFinDeSemanaOFeriado,
+    franjaSadofe,
     textoSectores,
     pedidoDeReclamo,
     sinDireccion: SIN_DIRECCION,

@@ -8,7 +8,7 @@
   const CONCURRENCIA = 6;
   const CONECTORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
 
-  const sinAcentos = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const { sinAcentos } = root.Texto;
 
   // "ALMIRANTE BROWN AV." / "BROWN, ALMIRANTE" → "Almirante Brown"
   function nombreOficial(calle) {

@@ -3,6 +3,12 @@
 (function (root) {
   'use strict';
 
+  // Dependencias compartidas con el otro motor (carpeta compartido/): tienen que estar cargadas antes de este archivo.
+  const TEXTO = root.Texto || (typeof require === 'function' ? require('../compartido/texto.js') : null);
+  if (!TEXTO) throw new Error('Falta cargar compartido/texto.js antes de este archivo');
+  const COMPARTIDO = root.CALLES_COMPARTIDAS || (typeof require === 'function' ? require('../compartido/calles.js') : null);
+  if (!COMPARTIDO) throw new Error('Falta cargar compartido/calles.js antes de este archivo');
+
   // ---------- Listas y reglas (editables) ----------
   // Valores que acepta Urbetrack en Detalle de servicio (el resto da error).
   const INFRACTORES = ['ARTESANO', 'COMERCIO', 'COMIDA ARTESANAL', 'FOOD TRUCK', 'MANTERO', 'PARRILLA', 'PUESTO DE VENTA AMBULANTE'];
@@ -105,7 +111,7 @@
   const CONECTORES = ['de', 'del', 'la', 'las', 'los', 'y', 'e', 'el'];
 
   function sinAcentos(s) {
-    return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
+    return TEXTO.sinAcentos(s).replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
   }
   const CALLE_CLAVE = new Map();
   for (const c of CALLES) CALLE_CLAVE.set(sinAcentos(c), c);
@@ -264,7 +270,7 @@
   }
 
   // Food truck, escrito de cualquier manera (compartido/calles.js).
-  const esFoodTruck = (t) => ((root.CALLES_COMPARTIDAS || {}).esFoodTruck || ((x) => /food/i.test(x)))(t);
+  const esFoodTruck = (t) => COMPARTIDO.esFoodTruck(t);
 
   function infractorOf(t) {
     const s = clean(t);
@@ -314,7 +320,7 @@
     const tipo = tipoOf(t[1]);
     let resto = s.slice(t[0].length);
     // Zonas del corrector y las de la lista compartida (las más largas primero, para no cortar "Parque Patricios" en "Parque").
-    const zonasCompartidas = Object.keys(((root.CALLES_COMPARTIDAS || {}).sinDireccion) || {}).map((n) => ({ name: n }));
+    const zonasCompartidas = Object.keys(COMPARTIDO.sinDireccion).map((n) => ({ name: n }));
     const z = [...ZONAS, ...zonasCompartidas].sort((a, b) => b.name.length - a.name.length)
       .find((x) => sinAcentos(resto).startsWith(sinAcentos(x.name)));
     // Sin zona en la misma línea: "Relevamiento Lisandro de la Torre 2233" → tipo + dirección (la zona queda vacía).
@@ -365,7 +371,7 @@
   //        | { status: 'revisar', motivo }
   // Dirección por defecto de una zona (compartido/calles.js), comparando sin tildes ni mayúsculas.
   function sinDireccionDe(zona) {
-    const mapa = ((root.CALLES_COMPARTIDAS || {}).sinDireccion) || {};
+    const mapa = COMPARTIDO.sinDireccion;
     const k = Object.keys(mapa).find((z) => sinAcentos(z) === sinAcentos(zona));
     return k ? mapa[k] : null;
   }
@@ -430,19 +436,18 @@
     let numeroReclamo = (/\b(S\d{5,}\/\d{2})\b/i.exec(cap[0] || '') || [])[1] || '';
     cap = separarActas(separarDireccionesAbreviadas(cap.map(quitarEsquina))).map((l) => clean(l).replace(/^[,;]\s*|\s*[,;]$/g, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)));
     // "Avellaneda 10A" → "Avellaneda" (la comisaría no se carga)
-    if ((root.CALLES_COMPARTIDAS || {}).sinComisaria) cap = cap.map(root.CALLES_COMPARTIDAS.sinComisaria).filter(Boolean);
+    cap = cap.map(COMPARTIDO.sinComisaria).filter(Boolean);
     if (!cap.length) return { status: 'revisar', motivo: 'formato incompleto' };
     // "Interior parque altura Mercedes 4000" → "Mercedes 4000"
-    const conAltura = (root.CALLES_COMPARTIDAS || {}).lineaConAltura;
-    if (conAltura) cap = cap.flatMap(conAltura).filter(Boolean);
+    cap = cap.flatMap(COMPARTIDO.lineaConAltura).filter(Boolean);
     // "Florida al 50" → "Florida 50" (la calle se llama como la zona)
-    if ((root.CALLES_COMPARTIDAS || {}).lineasCalleZona) cap = root.CALLES_COMPARTIDAS.lineasCalleZona(cap).flatMap((l) => {
+    cap = COMPARTIDO.lineasCalleZona(cap).flatMap((l) => {
       // "Florida 50, mantero": la dirección en una línea y lo demás en otra
       const m = /^((?:florida|avellaneda) \d{1,5})[\s,.;:-]+(?!y\s|de\s)([a-záéíóúñ\d].*)$/i.exec(l);
       return m ? [m[1], m[2]] : [l];
     });
     // Pedido de reclamo reenviado, sin la palabra "Reclamo": se lee el número y la dirección.
-    const pedido = !cap.some((l) => tipoOf(l)) && (root.CALLES_COMPARTIDAS || {}).pedidoDeReclamo ? root.CALLES_COMPARTIDAS.pedidoDeReclamo(cap.join('\n')) : null;
+    const pedido = !cap.some((l) => tipoOf(l)) ? COMPARTIDO.pedidoDeReclamo(cap.join('\n')) : null;
     if (pedido) { numeroReclamo = pedido.numero; cap = ['Reclamo', pedido.direccion].filter(Boolean); }
     // Sin palabra de tipo pero con acta: es un secuestro.
     if (!tipoOf(cap[0]) && cap.some((l) => RE_ACTA_EN_LINEA.test(clean(l)))) cap = ['Secuestro', ...cap];
@@ -487,7 +492,7 @@
     // "La Rural" tiene sus propias reglas; otras zonas "rurales" usan las de Cerviño.
     const claveRegla = /^la rural$/i.test(zona) ? 'La Rural' : (/rural/i.test(zona) ? 'Cerviño' : zona);
     // Correcciones compartidas con SISEP (compartido/calles.js) + las propias de cada zona.
-    const corrComp = ((root.CALLES_COMPARTIDAS || {}).correcciones) || [];
+    const corrComp = COMPARTIDO.correcciones;
     const reglas = [...corrComp.filter((c) => c.zona === '*' || sinAcentos(c.zona) === sinAcentos(claveRegla)), ...(REGLAS_DIRECCION[claveRegla] || [])];
     // Sin dirección, una línea de texto que coincide con una regla de la zona es la dirección
     // ("Lima oeste", "Centro de trasbordo", "Metrobús Brasil"). Se toma y no queda como comentario.
@@ -540,9 +545,9 @@
     direccion = direccion.replace(/^(re[lv]e[lv]amiento|secuestr\w*|decomis\w*|hoja de ruta|punto cr\w*)\s+/i, '');
 
     // Disuasión sin dirección: no se carga, en cualquier zona.
-    if (!direccion && ((root.CALLES_COMPARTIDAS || {}).descartarSinDireccion || []).some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'disuasión sin dirección' };
+    if (!direccion && COMPARTIDO.descartarSinDireccion.some((r) => (r.zona === '*' || sinAcentos(r.zona) === sinAcentos(zona || '')) && r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'disuasión sin dirección' };
     // Un aviso ("19:00 hs ...") no es una dirección: no se carga y no se le pone la por defecto de la zona.
-    if (direccion && ((root.CALLES_COMPARTIDAS || {}).esAviso || (() => false))(direccion)) return { status: 'borrar', motivo: 'aviso sin dirección' };
+    if (direccion && COMPARTIDO.esAviso(direccion)) return { status: 'borrar', motivo: 'aviso sin dirección' };
     if (!direccion) {
       if (tipo === 'Secuestro') return { status: 'borrar', motivo: 'secuestro sin dirección' };
       const fb = FALLBACK_SIN_DIRECCION[zona] || sinDireccionDe(zona);
@@ -555,9 +560,9 @@
     }
 
     // Textos que no se cargan nunca.
-    if (((root.CALLES_COMPARTIDAS || {}).descartarTexto || []).some((r) => r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'texto que no se carga' };
+    if (COMPARTIDO.descartarTexto.some((r) => r.re.test(cap.join(' ')))) return { status: 'borrar', motivo: 'texto que no se carga' };
     // Dirección por texto de la zona (ej. Mataderos: "se recorre perímetro").
-    const reglaTexto = ((root.CALLES_COMPARTIDAS || {}).textoRegla || []).find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(cap.join(' ')));
+    const reglaTexto = COMPARTIDO.textoRegla.find((r) => sinAcentos(r.zona) === sinAcentos(zona || '') && r.re.test(cap.join(' ')));
     if (reglaTexto && reglaTexto.to !== direccion) { cambios.push({ tipo: 'texto por zona', de: direccion, a: reglaTexto.to }); direccion = reglaTexto.to; }
 
     // Normalizar nombre de calle y altura, y detectar tipeos
@@ -574,7 +579,7 @@
     }
     // Altura que termina en 00: se suma una (3200 → 3201), igual que en SISEP. Las alturas fijadas por una regla no cambian.
     const alturaCero = /^(.*?\s)(\d{1,5})$/.exec(direccion);
-    const esTope = ((root.CALLES_COMPARTIDAS || {}).topes || []).some((re) => re.test(direccion));
+    const esTope = COMPARTIDO.topes.some((re) => re.test(direccion));
     if (alturaCero && !reglaCambio && !esTope && Number(alturaCero[2]) > 0 && Number(alturaCero[2]) % 100 === 0) {
       const antes = direccion;
       direccion = alturaCero[1] + (Number(alturaCero[2]) + 1);
@@ -647,11 +652,8 @@
     if (!f.date || !f.time) return 'DIURNO SADOFE';
     const [d, mo, y] = f.date.split('/').map(Number);
     const h = Number(f.time.split(':')[0]);
-    // Sábado, domingo o feriado (compartido/calles.js).
-    const esC = root.CALLES_COMPARTIDAS || {};
-    const finde = (dias) => { const x = new Date(y, mo - 1, d + dias); return esC.esFinDeSemanaOFeriado ? esC.esFinDeSemanaOFeriado(x.getFullYear(), x.getMonth() + 1, x.getDate()) : [0, 6].includes(x.getDay()); };
-    if (finde(0)) return h >= 7 && h < 19 ? 'DIURNO SADOFE' : 'NOCTURNO SADOFE';
-    if ((h >= 19 && finde(1)) || (h < 7 && finde(-1))) return 'NOCTURNO SADOFE';
+    const sadofe = COMPARTIDO.franjaSadofe(new Date(y, mo - 1, d, h));
+    if (sadofe) return sadofe === 'diurno' ? 'DIURNO SADOFE' : 'NOCTURNO SADOFE';
     return h >= 19 || h < 7 ? 'TN SEMANA' : h < 13 ? 'TM SEMANA' : 'TT SEMANA';
   }
 
@@ -801,7 +803,7 @@
 
   // ---------- Transformación del chat completo ----------
   function transformar(text, tipoArchivo) {
-    if ((root.CALLES_COMPARTIDAS || {}).textoSectores) text = root.CALLES_COMPARTIDAS.textoSectores(text);
+    text = COMPARTIDO.textoSectores(text);
     const entries = unirTextoConFoto(parse(text));
     const out = [];
     const log = [];      // cambios y borrados

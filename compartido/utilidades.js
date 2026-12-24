@@ -9,9 +9,7 @@
   // Escapa texto para meterlo en HTML o en un atributo.
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ENTIDADES[c]);
 
-  const sinAcentos = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-  const dos = (n) => String(n).padStart(2, '0');
+  const { sinAcentos, dosDigitos: dos } = root.Texto;
   // 24/12/2026 09:05
   const fechaHora = (d) => `${dos(d.getDate())}/${dos(d.getMonth() + 1)}/${d.getFullYear()} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
 
