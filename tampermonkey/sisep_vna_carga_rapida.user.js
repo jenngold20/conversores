@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         SISEP VNA v4 - rápida, con reclamos (copia propia)
+// @name         SISEP VNA - carga rápida
 // @namespace    local.vna
 // @version      2.0.6.8
-// @description  Carga en el formulario VENTA NO AUTORIZADA las filas del Excel exportado por el conversor WhatsApp → SISEP, con las fotos de la carpeta. El panel empieza oculto. Envía solo si se marca ENVIAR (carga real), con confirmación antes de empezar. Si no, revisa cada fila y la guardás a mano.
+// @description  Carga en el formulario VENTA NO AUTORIZADA de SISEP las filas del JSON que genera el conversor de chats de WhatsApp, con las fotos de la carpeta. Envía solo si se marca ENVIAR, con confirmación antes de empezar.
 // @match        https://sisep.seguridadciudad.gob.ar/v3.0/apps/formularios/*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
 // @run-at       document-idle
@@ -1564,7 +1564,7 @@ async function vnaEnviar() {
 // ---------- Panel en SISEP: carga el JSON de la página de conversión + la carpeta de fotos ----------
 
 // Página de conversión (texto del chat → Excel / JSON).
-const VNA_URL_CONVERSOR = 'https://search00-sketch.github.io/urbetrack-carga/sisep/docs/';
+const VNA_URL_CONVERSOR = 'https://jenngold20.github.io/conversores/';
 
 // Filas ya cargadas en este navegador: no se vuelven a cargar hasta tocar "Olvidar cargadas".
 const VNA_LS_CARGADAS = 'vna_cargadas_v1';

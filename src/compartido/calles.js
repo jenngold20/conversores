@@ -218,7 +218,7 @@
   }
 
   // Feriados: cuentan como sábado o domingo (turno SADOFE). aaaa-mm-dd. Para sumar uno, agregalo a la lista.
-  // 2027 según la lista del conversor del equipo (vna-auto/programador-vna): revisar los puentes contra el calendario oficial.
+  // Revisar cada año los feriados puente contra el calendario oficial.
   const FERIADOS = new Set(['2026-11-23', '2026-12-08', '2026-12-25', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-24', '2027-03-26',
     '2027-04-02', '2027-05-01', '2027-05-25', '2027-06-20', '2027-07-09', '2027-12-08', '2027-12-25']);
   // ¿La fecha (año, mes 1-12, día) es sábado, domingo o feriado?

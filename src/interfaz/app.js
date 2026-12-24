@@ -6,6 +6,7 @@
   const { dosDigitos: dos } = window.Texto;
 
   let filas = [], chatNombre = '', chatTexto = '', nombresFotos = null;
+  let correccion = null; // el chat corregido para Urbetrack: { texto, revisar, log }
   let subnivelDeTitulo = false, zonaDeTitulo = false, corriendoUsig = false;
 
   // Tipo de archivo que espera Urbetrack para cada operativo.
@@ -223,6 +224,7 @@
     $('avisos').classList.toggle('alerta', fuera.length > 0);
     $('descargarSisep').disabled = !filas.length || corriendoUsig;
     $('descargarUrbe').disabled = !filas.length || corriendoUsig;
+    $('descargarChat').disabled = $('descargarReporte').disabled = !correccion;
   }
 
   // ---------- USIG: nombres que el motor no conoce y altura que no existe ----------
@@ -331,6 +333,7 @@
         f.dirUrbe = dirU; f.dirSisep = f.direccion; f.notas.push(`en Urbetrack va "${dirU}", la dirección que dice el mensaje`);
       }
     }
+    correccion = UB.transformar(chatTexto, tipoUrbe());
     renderTabla();
     if ($('usig').checked && filas.length) {
       corriendoUsig = true; actualizarResumen();
@@ -411,6 +414,22 @@
   $('descargarSisep').addEventListener('click', () => {
     const json = VNA.filasAJson(filasParaCargar().sisep, chatNombre);
     bajar(JSON.stringify(json, null, 2), `vna_filas_${chatNombre || 'chat'}.json`, 'application/json');
+  });
+
+  // El chat corregido tiene el mismo nombre que el original.
+  $('descargarChat').addEventListener('click', () => bajar(correccion.texto, `${chatNombre}.txt`));
+
+  $('descargarReporte').addEventListener('click', () => {
+    const lineas = [`REPORTE - ${chatNombre}.txt`, '', `Para revisar a mano (${correccion.revisar.length}):`];
+    correccion.revisar.forEach((x) => lineas.push(`  ${x.hora} | ${x.original} | ${x.motivo}`));
+    lineas.push('', `Cambios y borrados (${correccion.log.length}):`);
+    for (const x of correccion.log) {
+      lineas.push(`  ${x.hora} [${x.accion}] ${x.original}`);
+      if (x.nuevo) lineas.push(`      → ${x.nuevo}`);
+      if (x.motivo) lineas.push(`      motivo: ${x.motivo}`);
+      (x.cambios || []).forEach((c) => lineas.push(`      ${c}`));
+    }
+    bajar(lineas.join('\n'), `reporte - ${chatNombre}.txt`);
   });
 
   $('descargarUrbe').addEventListener('click', () => {
