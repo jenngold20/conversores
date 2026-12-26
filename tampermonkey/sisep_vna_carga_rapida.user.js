@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SISEP VNA - carga rápida
 // @namespace    local.vna
-// @version      2.0.6.12
+// @version      2.0.6.13
 // @description  Carga en el formulario VENTA NO AUTORIZADA de SISEP las filas del JSON que genera el conversor de chats de WhatsApp, con las fotos de la carpeta. Envía solo si se marca ENVIAR, con confirmación antes de empezar.
 // @match        https://sisep.seguridadciudad.gob.ar/v3.0/apps/formularios/*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
@@ -1353,7 +1353,7 @@ async function vnaCargarAcciones(fila, casilla) {
       const acta = x.acta || {};
       await intentar('Labrar acta', () => vnaMarcar('Labrar acta'));
       await intentar('Acta de secuestro', () => elegirTras('Labrar acta', '¿Acta de secuestro?', acta.alimentos ? 'SI, solo alimentos y bebidas' : 'SI, con otros elementos'));
-      await intentar('Nº de acta', () => escribirTras('Labrar acta', 'Nº de acta de secuestro', fila.acta));
+      await intentar('Nº de acta', () => escribirTras('Labrar acta', 'Nº de acta de secuestro', String(fila.acta || '').replace(/^AS/i, '')));
       await intentar('Precintos', () => vnaCargarPrecintos(Array.isArray(fila.precintos) ? fila.precintos : [], avisos));
       await intentar('Speech', () => elegirTras('Labrar acta', 'Speech', speechDe()));
     } else if (!a.disuasion && !a.desalojo && !a.derivado && !a.sinAccion && !a.noSePudo) {
@@ -1576,7 +1576,7 @@ const VNA_URL_CONVERSOR = 'https://jenngold20.github.io/conversores/';
 // Filas ya cargadas en este navegador: no se vuelven a cargar hasta tocar "Olvidar cargadas".
 const VNA_LS_CARGADAS = 'vna_cargadas_v1';
 
-const VNA_VERSION = '2.0.6.12 rápida, con reclamos';
+const VNA_VERSION = '2.0.6.13 rápida, con reclamos';
 // Apps Script que escribe cada error en una hoja de Drive (ver registro_errores_apps_script.gs).
 // Por defecto usa la planilla compartida; desde el panel ("Registro de errores") se puede cambiar o desactivar.
 const VNA_LS_REGISTRO = 'vna_url_registro_v2';
