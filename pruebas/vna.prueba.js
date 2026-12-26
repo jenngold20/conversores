@@ -109,4 +109,17 @@
     t.igual(dir('Relevamiento\nOnce\nBme. 2750\nSin incidencias'), 'Bartolomé Mitre 2750');
     t.igual(dir('Relevamiento\nOnce\nRivadavia y Poso\nSin incidencias'), 'Rivadavia y Paso');
   });
+  prueba('SISEP: "Recorrido N" abre el aviso como un relevamiento', (t) => {
+    const f = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0];
+    t.igual(f('Recorrido 1\nRetiro\nRamos mejía 1500\nSin incidencias').direccion, 'Ramos Mejía 1501');
+    t.igual(f('Recorrido 3\nCorrientes cultural\nAv. Corrientes y callao\nSin incidencias').direccion, 'Av Corrientes y Callao');
+    t.igual(f('Recorrido 4\nSan nicolas\nFlorida 281\nSin incidencias').clasif, 'Relevamiento');
+  });
+  prueba('SISEP: Ramos Mejía mayor a 1700 se carga 1700 y Los Hornos es Hornos (en cualquier zona)', (t) => {
+    const dir = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0].direccion;
+    t.igual(dir('Relevamiento\nRetiro\nAv Ramos Mejía 2050\nSin incidencias'), 'Ramos Mejía 1700');
+    t.igual(dir('Relevamiento\nRetiro\nAv Ramos Mejía 2100\nSin incidencias'), 'Ramos Mejía 1700');
+    t.igual(dir('Relevamiento\nRetiro\nRamos Mejía 1700\nSin incidencias'), 'Ramos Mejía 1700');
+    t.igual(dir('Relevamiento\nConstitución\nAv los hornos 17\nSin incidencias'), 'Hornos 17');
+  });
 })();

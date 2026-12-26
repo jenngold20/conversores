@@ -312,8 +312,8 @@
       { zona: '*', re: /^(ram[oó]n freire|r\.?\s*freire)\s+4000$/i, to: 'Ramón Freire 4001', nota: 'Ramón Freire 4000 → 4001' },
       // Ramos Mejía (Retiro): 1300 → 1301, y cualquier altura mayor a 1700 → 1700. fn devuelve la dirección nueva (o la misma si no cambia).
       { zona: 'Retiro', re: /^(ramos mej[ií]a|r\.?\s*mej[ií]a)\s+1300$/i, to: 'Ramos Mejía 1301', nota: 'Ramos Mejía 1300 → 1301' },
-      { zona: 'Retiro', re: /^(ramos mej[ií]a|r\.?\s*mej[ií]a)\s+(\d+)$/i,
-        fn: (m) => (Number(m[2]) > 1700 ? 'Ramos Mejía 1700' : m[0]), nota: 'Ramos Mejía mayor a 1700 → 1700' },
+      { zona: '*', re: /^(?:av\.?\s*)?(ramos mej[ií]a|r\.?\s*mej[ií]a)\s+(\d+)$/i,
+        fn: (m) => (Number(m[2]) > 1700 ? 'Ramos Mejía 1700' : null), nota: 'Ramos Mejía mayor a 1700 → 1700' },
       // San Telmo: Plaza Dorrego se carga como Defensa 1080 (las direcciones vacías se resuelven en cada herramienta).
       { zona: 'San Telmo', re: /plaza dorrego/i, to: 'Defensa 1080', nota: 'Plaza Dorrego → Defensa 1080' },
       // Figueroa Alcorta 2000 no existe en el callejero: se carga como 2001.
@@ -369,7 +369,7 @@
       { zona: 'Corrientes Cultural', re: /^(av\.?\s*)?corrientes\s+cultural\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Corrientes ' + m[2], nota: 'Corrientes Cultural 1400 → Corrientes 1400' },
       // Sin calle ("Plaza Norte", "Plazoleta…"): Corrientes y Cerrito. Las intersecciones (" y ") no se tocan.
       { zona: 'Corrientes Cultural', re: /^(?!.*\d)(?!.*\sy\s).*$/i, to: 'Corrientes y Cerrito', nota: 'sin calle → Corrientes y Cerrito' },
-      { zona: 'Constitución', re: /^(av\.?\s*|gral\.?\s*|general\s+)?hornos\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Hornos ' + m[2], nota: 'Hornos sin "Av." ni "Gral."' },
+      { zona: '*', re: /^(av\.?\s*|gral\.?\s*|general\s+)?(?:los\s+)?hornos\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Hornos ' + m[2], nota: 'Hornos sin "Av." ni "Gral."' },
       { zona: 'Constitución', re: /metrob[uú]s\s+brasil/i, to: 'Brasil 1100', nota: 'Metrobús Brasil → Brasil 1100' },
       { zona: 'La Rural', re: /^calzada circular$/i, to: 'Las Heras 4103', nota: 'Calzada circular → Las Heras 4103' },
       { zona: 'Once', re: /azucenas?\b/i, to: 'Sarmiento y Pueyrredón', nota: 'azucenas → Sarmiento y Pueyrredón' },

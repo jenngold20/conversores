@@ -42,7 +42,7 @@
     'Constitución': [
       { re: /metrob[uú]s\s+brasil/i, to: 'Brasil 1100' },
       // En Constitución siempre "Hornos N", sin "Gral." ni "Av."
-      { re: /^(av\.?\s*|gral\.?\s*|general\s+)?hornos\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Hornos ' + m[2] }
+      { re: /^(av\.?\s*|gral\.?\s*|general\s+)?(?:los\s+)?hornos\s+(\d{1,5}[a-z]?)$/i, fn: (m) => 'Hornos ' + m[2] }
     ],
     'Once': [
       { re: /plaza/i, to: 'Rivadavia y Pueyrredón' },

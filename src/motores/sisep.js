@@ -167,7 +167,7 @@
 
   // Quita la palabra de tipo y el nombre de zona del principio ("Relevamiento, Avellaneda, Avellaneda 3101" → "Avellaneda 3101").
   function limpiarDireccion(t) {
-    const s = t.replace(/^(relevamiento|secuestro|disu[a-záéíóú]*n|evento|hoja de ruta|punto cr[oó]nico|patrulla|derivado)\b[\s,.;:-]*/i, '').trim();
+    const s = t.replace(/^(relevamiento|recorrido\s*\d*|secuestro|disu[a-záéíóú]*n|evento|hoja de ruta|punto cr[oó]nico|patrulla|derivado)\b[\s,.;:-]*/i, '').trim();
     const sinZona = quitarZonaInicial(s);
     // "Local gastronómico en Bogota 3099 justo": lo que va después de "en" / "sobre" es la calle con su altura.
     const enCalle = /\b(?:en|sobre)\s+((?:(?:av|avda|avenida)\.?\s+)?[a-záéíóúüñ.']+(?:\s+[a-záéíóúüñ.']+){0,4}\s+\d{1,5})\b/i.exec(sinZona);
@@ -230,9 +230,9 @@
         d.tipo = 'No secuestro'; d.clasif = 'Relevamiento';
         resto = primera.replace(/^disu[a-záéíóú]*n\b/i, '').trim();
       }
-      else if (/^relevamiento\b/i.test(primera)) {
-        d.tipo = 'No secuestro'; d.clasif = 'Relevamiento';
-        resto = primera.replace(/^relevamiento\b/i, '').trim();
+      else if (/^(?:relevamiento|recorrido\s*\d*)$|^relevamiento\b/i.test(primera) || /^recorrido\s*\d+\b/i.test(primera)) {
+        d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; // "Recorrido 1" abre el aviso igual que "Relevamiento"
+        resto = primera.replace(/^(?:relevamiento|recorrido\s*\d*)\b/i, '').trim();
       }
       if (resto !== null) {
         if (esZona(resto.replace(/^[\s,.;:-]+/, ''))) resto = ''; // "Relevamiento Florida": es la zona, la dirección viene abajo
@@ -473,7 +473,7 @@
       const l = COMPARTIDO.sinComisaria(cruda.replace(/\*/g, '').trim());
       const p = plano(l);
       if (!p || zonas.has(p) || dirs.includes(p) || dirs.includes(p.replace(/^relevamiento /, ''))) continue;
-      if (/^(relevamiento|hoja de ruta|punto cronico|patrulla( \d+)?|no secuestro|secuestro|sin (incidencias?|novedades?))$/.test(p)) continue;
+      if (/^(relevamiento|recorrido( \d+)?|hoja de ruta|punto cronico|patrulla( \d+)?|no secuestro|secuestro|sin (incidencias?|novedades?))$/.test(p)) continue;
       if (/^reclamo\b/.test(p) && l.length < 40) continue;
       // Dirección y comentario en la misma línea: queda el comentario.
       const d = dirs.find((x) => /\d$/.test(x) && p.startsWith(x + ' '));
@@ -509,7 +509,7 @@
   // Zona "Otros": dónde se realiza el operativo. Es la línea corta sin números que sigue al tipo ("Relevamiento / Hoka run / ...").
   function lugarDeEvento(texto) {
     const lineas = String(texto || '').split('\n').map((l) => l.trim()).filter(Boolean);
-    const i = lineas.findIndex((l) => /^(?:relevamiento|secuestro|disu[a-záéíóú]*n|evento)\b/i.test(l));
+    const i = lineas.findIndex((l) => /^(?:relevamiento|recorrido\s*\d*|secuestro|disu[a-záéíóú]*n|evento)\b/i.test(l));
     const l = (lineas[i + 1] || '').replace(/[.,;:]+$/, '');
     if (i < 0 || !l || /\d/.test(l) || /\s+y\s+/i.test(l) || l.split(/\s+/).length > 4) return '';
     if (/^(?:sin|se|no|hay|con|en|av\.?|avenida|calle)\b/i.test(l)) return '';
@@ -602,7 +602,7 @@
     // Reclamo: tipo Reclamo, con su Nº de expediente y lo encontrado. La primera línea ("PATRÓN 6289") no es dirección.
     let reclamo = null;
     // Pedido reenviado sin la palabra "Reclamo" ("Ingresó este reclamo. S01234567/26 LLERENA 3150").
-    const conTipo = /^\s*(?:reclamo|relevamiento|secuestro|disu[a-záéíóú]*n|punto cr[oó]nico|hoja de ruta|patrulla|derivad[oa]|evento)\b/i.test(rep.texto || '');
+    const conTipo = /^\s*(?:reclamo|relevamiento|recorrido\s*\d+|secuestro|disu[a-záéíóú]*n|punto cr[oó]nico|hoja de ruta|patrulla|derivad[oa]|evento)\b/i.test(rep.texto || '');
     const pedido = !conTipo && !d.acta ? COMPARTIDO.pedidoDeReclamo(rep.texto) : null;
     if (pedido) {
       d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = pedido.direccion;
