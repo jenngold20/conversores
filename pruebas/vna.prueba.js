@@ -122,4 +122,13 @@
     t.igual(dir('Relevamiento\nRetiro\nRamos Mejía 1700\nSin incidencias'), 'Ramos Mejía 1700');
     t.igual(dir('Relevamiento\nConstitución\nAv los hornos 17\nSin incidencias'), 'Hornos 17');
   });
+  prueba('Pedido de reclamo reenviado con comentario pegado a la dirección', (t) => {
+    const P = (x) => CALLES_COMPARTIDAS.pedidoDeReclamo(x);
+    t.igual(P('S01375993/26 BELGRANO AV. 844 Todos los jueves a la mañana').direccion, 'Av BELGRANO 844');
+    t.igual(P('S01376395/26 ENTRE RIOS AV. 693 Venta no autorizada en la via publica').direccion, 'Av ENTRE RIOS 693');
+    t.igual(P('S01377158/26 REPUBLICA BOLIVARIANA DE VENEZUELA 4485 Se instalaron personas en la vereda').direccion, 'REPUBLICA BOLIVARIANA DE VENEZUELA 4485');
+    t.igual(P('S01377614/26 ANTEZANA Y OLAYA Gente indigente en plaza, toman cerveza').direccion, 'ANTEZANA Y OLAYA');
+    t.igual(P('S01377999/26 Llerena 3150 Todos los jueves').direccion, 'Llerena 3150');
+    t.igual(P('S01377999/26 LLERENA 3150').direccion, 'LLERENA 3150');
+  });
 })();

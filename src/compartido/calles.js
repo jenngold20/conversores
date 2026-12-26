@@ -252,7 +252,23 @@
     const numero = /\bS\d{5,}\/\d{2}\b/i.exec(lineas[i])[0];
     const esDir = (l) => /^[a-záéíóúüñ0-9][a-záéíóúüñ0-9.'\s]{2,40}\s\d{1,5}\.?$/i.test(l || '') && /[a-záéíóúüñ]{3}/i.test(l);
     const resto = lineas[i].split(numero)[1].replace(/^[\s:.,-]+/, '').trim();
-    const direccion = esDir(resto) ? resto : !resto && esDir(lineas[i + 1]) ? lineas[i + 1] : '';
+    let direccion = esDir(resto) ? resto : !resto && esDir(lineas[i + 1]) ? lineas[i + 1] : '';
+    if (!direccion && resto) {
+      // "BELGRANO AV. 844 Todos los jueves a la mañana": la dirección viene en mayúsculas y el comentario en minúsculas.
+      const palabras = resto.split(/\s+/);
+      let n = 0;
+      while (n < palabras.length && !/[a-záéíóúüñ]/.test(palabras[n])) n++;
+      const mayus = palabras.slice(0, n).join(' ').replace(/[.,;:]+$/, '');
+      if (/[A-ZÁÉÍÓÚÜÑ]{3}/.test(mayus) && (/\s\d{1,5}$/.test(mayus) || /\sY\s/.test(mayus))) direccion = mayus;
+      else {
+        // Dirección con letras y mayúsculas mezcladas: hasta la primera altura ("Llerena 3150 Todos los jueves").
+        const m = /^(.*?[a-záéíóúüñ.]\s+\d{1,5})(?=\s|$)/i.exec(resto);
+        if (m && esDir(m[1])) direccion = m[1];
+      }
+      // "BELGRANO AV. 844" → "Av Belgrano 844"
+      const av = /^(.*?)\s+AV(?:DA)?\.?\s+(\d{1,5})$/i.exec(direccion);
+      if (av) direccion = 'Av ' + av[1] + ' ' + av[2];
+    }
     return { numero: numero.toUpperCase(), direccion: direccion.replace(/\.$/, '') };
   }
 
