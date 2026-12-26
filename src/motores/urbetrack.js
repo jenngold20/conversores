@@ -226,6 +226,11 @@
       // Si ambas o ninguna tiene número, mantener intersección
       const a = normalizarNombre(partes[0], zona), b = normalizarNombre(partes[1], zona);
       [a, b].forEach((x) => x.aviso && avisos.push(x.aviso));
+      // En Once ponen "Paso y Castelli", pero son paralelas y no se cruzan: la dirección que se carga es Perón 2659.
+      if (!tieneNumero1 && !tieneNumero2 && [a.nombre, b.nombre].sort().join('|') === 'Castelli|Paso') {
+        avisos.push('Paso y Castelli son paralelas: se carga Juan Domingo Perón 2659');
+        return { direccion: 'Juan Domingo Perón 2659', avisos };
+      }
       // En Palermo es la avenida Sarmiento: la calle Sarmiento no cruza ninguna de estas.
       for (const [x, otra] of [[a, b], [b, a]]) if (x.nombre === 'Sarmiento' && /libertador|adolfo berro|figueroa alcorta|infanta isabel|iraola|casares/i.test(otra.nombre)) x.nombre = 'Av Sarmiento';
       return { direccion: a.nombre + ' y ' + b.nombre, avisos };

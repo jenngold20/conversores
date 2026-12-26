@@ -98,4 +98,10 @@
     t.igual(dir('Avellaneda al 2900 esta canal América'), 'Avellaneda 2901');
     t.igual(dir('Relevamiento\nAvellaneda\nAv. Avellaneda y san Nicolas 400\nSin incidencias'), 'San Nicolás 401');
   });
+
+  prueba('SISEP: Paso y Castelli (paralelas) se carga como Perón 2659', (t) => {
+    const dir = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0].direccion;
+    t.igual(dir('Relevamiento\nOnce\nPaso y Castelli\nSin incidencias'), 'Juan Domingo Perón 2659');
+    t.igual(dir('Relevamiento\nOnce\nCastelli y paso\nSin incidencias'), 'Juan Domingo Perón 2659');
+  });
 })();
