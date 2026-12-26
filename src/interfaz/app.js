@@ -51,7 +51,9 @@
     if (f.tipo === 'Acta de intimación') return ['Secuestro', zona, f.direccion, 'AS00000'].join('\n');
     if (esVenta()) {
       const disuasion = /disu[a-záéíóú]*n\b/i.test(f.texto || '');
-      const tipoW = f.tipo === 'Secuestro' ? 'Secuestro' : (disuasion ? 'Disuasión' : 'Relevamiento');
+      // En Patrulla no va "Relevamiento": va Hoja de ruta (Punto crónico solo si el mensaje lo dice, y eso ya entra por tipoSoloUrb).
+      const enPatrulla = $('subnivel').value === 'Patrulla';
+      const tipoW = f.tipo === 'Secuestro' ? 'Secuestro' : (disuasion ? 'Disuasión' : enPatrulla ? 'Hoja de ruta' : 'Relevamiento');
       const lineas = [tipoW, zona, f.direccion];
       // En el secuestro, el detalle es el infractor que dice el chat; si no lo dice, queda PUESTO DE VENTA AMBULANTE.
       if (f.tipo === 'Secuestro') {
@@ -102,7 +104,7 @@
 
   // Punto crónico con disuasión: Punto crónico – Disuasión – infractor que nombra el texto.
   function ponerDisuasion(fila, texto) {
-    if (fila.grupo !== 'PUNTO CRÓNICO' || fila.tipoServicio !== 'RELEVAMIENTO') return;
+    if (!/^(PUNTO CRÓNICO|HOJA DE RUTA)$/.test(fila.grupo) || fila.tipoServicio !== 'RELEVAMIENTO') return;
     const t = String(texto || '');
     if (!/\bdisua[dsc]|\bdisu[a-záéíóú]*n\b/i.test(t) || /\b(?:sin|no se|no hubo|no se realiz[a-záéíóú]*) disua/i.test(t)) return;
     const infra = infractorUrbe(t);
@@ -131,7 +133,7 @@
     const fila = r.filas[0];
     if (!zona) fila.caption = fila.caption.split('\n').filter((l) => l !== SIN_ZONA).join('\n');
     if (especial || f.tipo === 'Acta de intimación') ponerActa(fila, f);
-    if (especial) ponerDisuasion(fila, f.texto);
+    if (especial || fila.grupo === 'HOJA DE RUTA') ponerDisuasion(fila, f.texto);
     if (especial === 'Reclamo' && f.reclamo && f.reclamo.expediente) fila.numeroOrdenSap = f.reclamo.expediente;
     fila.files = (f.fotos || []).slice();
     fila.solicitante = solicitanteUrbe();

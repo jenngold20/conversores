@@ -30,6 +30,11 @@
     t.igual(d.some((x) => /null/i.test(x)), false);
   });
 
+  prueba('Urbetrack: Hoja de ruta en Patrulla: grupo HOJA DE RUTA, tipo RELEVAMIENTO', (t) => {
+    const r = Urbe.filaDesdeTexto('Hoja de ruta\nRamos Mejía 1501\nSin incidencias', '24/12/2026, 3:01 a. m.', null).filas[0];
+    t.igual([r.grupo, r.tipoServicio, r.direccion, r.detalleServicio], ['HOJA DE RUTA', 'RELEVAMIENTO', 'Ramos Mejía 1501', 'SIN INCIDENCIAS']);
+  });
+
   prueba('Urbetrack: el Excel es un .xlsx válido (ZIP)', (t) => {
     const bytes = Urbe.crearXlsx(Urbe.COLUMNAS_URBETRACK, [], 'Incidencias');
     t.igual([bytes[0], bytes[1]], [0x50, 0x4b]); // "PK"
