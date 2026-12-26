@@ -19,6 +19,17 @@
     ]);
   });
 
+  prueba('Urbetrack: Ramos Mejía mayor a 1700 → 1700 y una dirección normal no queda en "Null"', (t) => {
+    const r = Urbe.transformar(chat(
+      ['3:01', 'Relevamiento\nRetiro\nAv Ramos Mejía 2050\nSin incidencias'],
+      ['3:11', 'Relevamiento\nRetiro\nRamos Mejía 1500\nSin incidencias'],
+      ['3:21', 'Relevamiento\nRetiro\nFlor de Otoño 100\nSin incidencias'],
+    ), null);
+    const d = r.registros.map((x) => x.direccion);
+    t.igual(d[0], 'Ramos Mejía 1700');
+    t.igual(d.some((x) => /null/i.test(x)), false);
+  });
+
   prueba('Urbetrack: el Excel es un .xlsx válido (ZIP)', (t) => {
     const bytes = Urbe.crearXlsx(Urbe.COLUMNAS_URBETRACK, [], 'Incidencias');
     t.igual([bytes[0], bytes[1]], [0x50, 0x4b]); // "PK"
