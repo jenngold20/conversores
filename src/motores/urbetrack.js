@@ -81,7 +81,7 @@
     'Morón', 'Felipe Vallese', 'Helguera', 'Chilecito', 'Joaquín V González', 'Perette', 'Iraola', 'Infanta Isabel','San Nicolás', 'Fray Cayetano',
     'Yerbal', 'Cerrito', 'Corrientes', 'Junín', 'Lima', 'Garay', 'Arribeños', 'Bragado', 'Infanta Isabel',
     'Pueyrredón', 'Ramón Falcón', 'Ramos Mejía', 'Sarmiento', 'Cerviño', 'Callao', 'Lisandro de la Torre', 'Libertador', 'Flor de Otoño', 'Sara Beatriz', 'Colibrí', 'Aguaí', 'Brasil',
-    'Gral Paz', 'José León Suárez', 'Cuzco', 'Hornos', 'Pasteur', 'Castelli', 'Valentín Gómez', 'Ortiz', 'Alvear', 'Virrey Vertiz', '11 de Septiembre', 'Las Heras', 'Pedro Montt', 'Kennedy', 'Juan Domingo Perón', 'Carlos Pellegrini', '9 de Julio', 'Lavalle', 'Figueroa Alcorta', 'Almafuerte',
+    'Gral Paz', 'José León Suárez', 'Cuzco', 'Paso', 'Hornos', 'Pasteur', 'Castelli', 'Valentín Gómez', 'Ortiz', 'Alvear', 'Virrey Vertiz', '11 de Septiembre', 'Las Heras', 'Pedro Montt', 'Kennedy', 'Juan Domingo Perón', 'Carlos Pellegrini', '9 de Julio', 'Lavalle', 'Figueroa Alcorta', 'Almafuerte',
     'Jorge Newbery', 'Guzmán', 'Dorrego', 'Roque Pérez', 'Ramón Freire', 'García del Río', 'Superí', 'Chivilcoy',
     'Alberto Gerchunoff', 'Rogelio Yrurtia', 'Lincoln', 'Arenales', 'Nueva York', 'Brandsen',
     'Medrano', 'Bartolomé Mitre', 'Varela', 'Crisóstomo Álvarez', "O'Higgins", 'Juramento', 'Castañares', 'Defensa', 'Leopoldo Marechal', 'Franklin', 'Monteagudo', 'Patagones', 'Conde', 'Pedro de Mendoza',
@@ -129,6 +129,8 @@
   CALLE_CLAVE.set('varela', 'Av Varela'); // es avenida (USIG: VARELA AV.)
   CALLE_CLAVE.set('juramento', 'Av Juramento'); // es avenida (USIG: JURAMENTO AV.)
   CALLE_CLAVE.set('mitre', 'Bartolomé Mitre'); // "Mitre" solo
+  ['bme', 'bme mitre', 'bartolome mitre', 'bme. mitre'].forEach((k) => CALLE_CLAVE.set(k, 'Bartolomé Mitre')); // "Bme." abreviado, en Once
+  CALLE_CLAVE.set('poso', 'Paso'); // tipeo de "Paso" (Rivadavia y Paso)
   // "Pres.", "Gral." y "del" delante del nombre
   Object.entries({ 'pres jeronimo salguero': 'Jerónimo Salguero', 'salguero': 'Jerónimo Salguero', 'pres figueroa alcorta': 'Figueroa Alcorta', 'presidente figueroa alcorta': 'Figueroa Alcorta',
     'gral las heras': 'Las Heras', 'general las heras': 'Las Heras', 'del libertador': 'Libertador', 'raul scalabrini ortiz': 'Scalabrini Ortiz', 'gral sarmiento': 'Sarmiento', 'general sarmiento': 'Sarmiento',
@@ -199,6 +201,9 @@
     const avisos = [];
     let d = clean(dir).replace(/^colectora\s+/i, '').replace(/(\d+)\s*[-–]\s*\d+[a-z]?$/, (_, a) => String(Number(a) + 1)); // "Colectora Gral Paz 10952" → "Gral Paz 10952"; rango "200-300" → 200
     if (!d) return { direccion: d, avisos };
+    // "Intersección Castelli y Paso", "Calle Castelli y calle Paso": las palabras de relleno sobran
+    const RELLENO = /(^|\s+y\s+)(?:(?:a\s+la\s+)?altura\s+de|frente\s+a|cerca\s+de|inters[ec]+i[oó]n|cruce|esquina|calle|en|sobre)\s+(?:(?:de|con)\s+)?(?:la\s+)?(?:calle\s+)?/i;
+    for (let i = 0; i < 4 && RELLENO.test(d); i++) d = d.replace(RELLENO, '$1');
     // "Bacacay y 3401": la "y" sobra, es una altura. Se saca.
     const sobra = /^(.*?)\s+y\s+(\d{1,5}[a-z]?)$/i.exec(d);
     if (sobra) d = sobra[1] + ' ' + sobra[2];

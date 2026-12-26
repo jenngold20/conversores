@@ -103,5 +103,10 @@
     const dir = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0].direccion;
     t.igual(dir('Relevamiento\nOnce\nPaso y Castelli\nSin incidencias'), 'Juan Domingo Perón 2659');
     t.igual(dir('Relevamiento\nOnce\nCastelli y paso\nSin incidencias'), 'Juan Domingo Perón 2659');
+    t.igual(dir('Relevamiento\nOnce\nInterseccion Castelli y Paso\nSin incidencias'), 'Juan Domingo Perón 2659');
+    t.igual(dir('Relevamiento\nOnce\nCruce Castelli y Paso\nSin incidencias'), 'Juan Domingo Perón 2659');
+    t.igual(dir('Relevamiento\nOnce\nIntersección Rivadavia y Callao\nSin incidencias'), 'Rivadavia y Callao');
+    t.igual(dir('Relevamiento\nOnce\nBme. 2750\nSin incidencias'), 'Bartolomé Mitre 2750');
+    t.igual(dir('Relevamiento\nOnce\nRivadavia y Poso\nSin incidencias'), 'Rivadavia y Paso');
   });
 })();
