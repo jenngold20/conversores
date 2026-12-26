@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SISEP VNA - carga rápida
 // @namespace    local.vna
-// @version      2.0.6.11
+// @version      2.0.6.12
 // @description  Carga en el formulario VENTA NO AUTORIZADA de SISEP las filas del JSON que genera el conversor de chats de WhatsApp, con las fotos de la carpeta. Envía solo si se marca ENVIAR, con confirmación antes de empezar.
 // @match        https://sisep.seguridadciudad.gob.ar/v3.0/apps/formularios/*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
@@ -1504,7 +1504,6 @@ async function vnaCargarFila(fila, archivosPorNombre) {
   // Última relectura: lo elegido tiene que seguir elegido.
   const esperado = [['Turno', fila.turno], ['Operativo', fila.operativo],
     [fila.operativo, fila.operativo === 'Venta ilegal' ? vnaSubnivelForm(fila.subnivel) : fila.zona],
-    ['Polígono', fila.operativo === 'Venta ilegal' && vnaSubnivelForm(fila.subnivel) === 'Polígono' ? fila.zona : ''],
     ['¿Se origina en un reclamo?', reclamo ? 'SI' : 'NO']].filter((x) => x[1]);
   for (const [etiqueta, valor] of esperado) {
     try { await vnaElegir(etiqueta, valor); } catch (e) { vnaCerrarLista(); aviso += (aviso ? ' ' : '') + e.message + '.'; }
@@ -1577,7 +1576,7 @@ const VNA_URL_CONVERSOR = 'https://jenngold20.github.io/conversores/';
 // Filas ya cargadas en este navegador: no se vuelven a cargar hasta tocar "Olvidar cargadas".
 const VNA_LS_CARGADAS = 'vna_cargadas_v1';
 
-const VNA_VERSION = '2.0.6.11 rápida, con reclamos';
+const VNA_VERSION = '2.0.6.12 rápida, con reclamos';
 // Apps Script que escribe cada error en una hoja de Drive (ver registro_errores_apps_script.gs).
 // Por defecto usa la planilla compartida; desde el panel ("Registro de errores") se puede cambiar o desactivar.
 const VNA_LS_REGISTRO = 'vna_url_registro_v2';
