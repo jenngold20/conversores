@@ -143,7 +143,8 @@
   // Las dos descargas llevan exactamente las mismas filas: si una no puede ir a un sistema, no va a ninguno y se avisa.
   function filasParaCargar() {
     const sisep = [], urbe = [], fuera = [];
-    for (const f of filas.filter((x) => x.incluir)) {
+    // Solo las filas tildadas que además entran en el filtro de fechas (desde / hasta).
+    for (const f of filas.filter((x) => x.incluir && visible(x))) {
       const r = !(f.fotos || []).length ? { error: 'sin foto' } : !tieneFoto(f) ? { error: 'la foto no está en la carpeta' }
         : !VNA.TIPOS.includes(f.tipo) ? { error: 'falta elegir el tipo' } : !f.direccion ? { error: 'falta la dirección' } : esFuera() ? { fila: null } : filaUrbetrackDe(f);
       if (r.error) fuera.push(`fila ${f.id}: ${r.error}`);
@@ -415,7 +416,9 @@
   $('limpiarFechas').addEventListener('click', () => { $('desde').value = ''; $('hasta').value = ''; renderTabla(); });
 
   $('descargarSisep').addEventListener('click', () => {
-    const json = VNA.filasAJson(filasParaCargar().sisep, chatNombre);
+    const sisep = filasParaCargar().sisep;
+    if (!sisep.length) { alert('No hay filas para SISEP con ese filtro.'); return; }
+    const json = VNA.filasAJson(sisep, chatNombre);
     bajar(JSON.stringify(json, null, 2), `vna_filas_${chatNombre || 'chat'}.json`, 'application/json');
   });
 
@@ -437,7 +440,7 @@
 
   $('descargarUrbe').addEventListener('click', () => {
     const salida = filasParaCargar().urbe;
-    if (!salida.length) { alert('No hay filas para Urbetrack.'); return; }
+    if (!salida.length) { alert('No hay filas para Urbetrack con ese filtro.'); return; }
     const filasXlsx = salida.map((f) => ({ ...f, files: (f.files || []).join('|') }));
     bajarXlsx(UB.crearXlsx(UB.COLUMNAS_URBETRACK, filasXlsx, 'Incidencias'), salida[0].date);
   });
