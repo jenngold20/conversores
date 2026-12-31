@@ -576,6 +576,21 @@
     return 'no';
   }
 
+  // "Reclamo.", "Reclamo Nº", "Por reclamo", "Atención de reclamo" al empezar un renglón: avisa que es un reclamo, no es parte de la dirección.
+  const RE_RENGLON_RECLAMO = /^[\s*_•-]*(?:por\s+|atenci[oó]n\s+(?:de\s+)?)?reclamos?\b(?:\s+n(?:ro|[º°])?\.?(?=[\s:\d]))?[\s*_.:,;–-]*/i;
+  const renglonesReclamo = (texto) => String(texto || '').split('\n').filter((l) => RE_RENGLON_RECLAMO.test(l));
+  // Nº de reclamo: "S01234567/26" en cualquier parte, o 6 cifras o más pegadas a la palabra reclamo (no es una altura).
+  function numeroDeReclamo(texto) {
+    const conLetra = /\b[A-Z]\d{5,}\/\d{2}\b/.exec(texto || '');
+    if (conLetra) return conLetra[0];
+    return renglonesReclamo(texto).map((l) => (/^\d{6,}(?:\/\d{2,4})?\b/.exec(l.replace(RE_RENGLON_RECLAMO, '')) || [])[0]).find(Boolean) || '';
+  }
+  // La dirección escrita en el mismo renglón: "Reclamo. Córdoba 1710" → "Córdoba 1710".
+  function direccionJuntoAReclamo(texto) {
+    const resto = (renglonesReclamo(texto)[0] || '').replace(RE_RENGLON_RECLAMO, '').replace(/^(?:[A-Z]\d{5,}\/\d{2}|\d{6,}(?:\/\d{2,4})?)[\s.,:;–-]*/i, '').trim();
+    return /^[^\d\n]*[a-záéíóúñ]{3}[^\d\n]*\s\d{1,5}\.?$/i.test(resto) ? resto.replace(/\.$/, '') : '';
+  }
+
   // Arma la fila a partir de un reporte. cfg: { operativo, subnivel, zona, reglas, alturaAjuste }
   function prepararFila(rep, cfg) {
     rep = Object.assign({}, rep, { texto: COMPARTIDO.textoParque3F(rep.texto) });
@@ -594,6 +609,8 @@
     const pegadoFood = !pegado && d.direccion && d.direccion.match(/^(.*?\d+)\s*[,;.:]?\s+(.+)$/);
     if (pegadoFood && RE_FOOD.test(pegadoFood[2])) { d.direccion = pegadoFood[1].trim(); notas.push(`se quitó de la dirección: "${pegadoFood[2]}"`); }
     if (pegado) { d.direccion = pegado[1].trim(); notas.push(`se quitó de la dirección: "${pegado[2]}"`); }
+    // "Reclamo. Córdoba 1710" debajo de "Relevamiento": la palabra no es parte de la dirección.
+    d.direccion = d.direccion.replace(/^(?:por\s+|atenci[oó]n\s+(?:de\s+)?)?reclamos?\b[\s.:,;–-]*(?=\S*[a-záéíóúñ])/i, '');
     let observacion = d.observacion;
     if (!rep.texto && tieneFotos) observacion = 'Explicativa (foto sin texto)';
     if (!d.tipo && tieneFotos && d.direccion) { d.tipo = 'No secuestro'; d.clasif = 'Relevamiento'; }
@@ -610,7 +627,7 @@
     }
     if (/^reclamo\b/i.test(String(rep.texto || '').trim())) {
       d.tipo = 'Reclamo'; d.clasif = ''; d.direccion = '';
-      reclamo = { origen: 'SI', expediente: ((/\b[A-Z]\d{5,}\/\d{2}\b/.exec(rep.texto) || [])[0]) || '',
+      reclamo = { origen: 'SI', expediente: numeroDeReclamo(rep.texto),
         encontrado: encontradoDeReclamo(rep.texto), infractor: infractorDeReclamo(rep.texto) };
       // Sin dirección: la de la zona que nombra el texto (ej. "Liniers"), como en Urbetrack.
       const zonaReclamo = zonaDeTexto(rep.texto, 'Venta ilegal');
@@ -621,8 +638,11 @@
       else {
         const enc = /\/\d{2}[\s:.,-]+([a-záéíóúñ][^\d\n]*\s\d{1,5})\s*$/im.exec(String(rep.texto).trim().split('\n')[0]);
         if (enc) d.direccion = enc[1].trim();
+        else d.direccion = direccionJuntoAReclamo(rep.texto);
       }
     }
+    // El reclamo se nombra en otro renglón o con "Por reclamo": el tipo no cambia, pero en SISEP se origina en un reclamo.
+    if (!reclamo && renglonesReclamo(rep.texto).length) reclamo = { origen: 'SI', expediente: numeroDeReclamo(rep.texto) };
 
     const op = cfg.operativo;
     const esEvento = op === 'Evento masivo' || op === 'Partido de fútbol';
@@ -869,8 +889,30 @@
     };
   }
 
+  // El mismo contenido del JSON como planilla, con las columnas que lee el script de Tampermonkey.
+  const COLUMNAS_SISEP = ['ID', 'Incluir', 'Fecha', 'Hora', 'Dirección', 'Observación', 'Operativo', 'Subnivel', 'Turno', 'Zona',
+    'Tipo de procedimiento', 'Clasificación de servicio', 'Subclasificación', 'Nº de acta de secuestro', 'Artículos', 'Bultos',
+    'Fotos', 'Videos (no se cargan)', 'Remitente', 'Texto', 'Otros rubros', 'Lugar (Otros)', 'Dirección alternativa',
+    'Reclamo', 'Nº de reclamo', 'Observaciones del formulario', 'Datos internos (no editar)'];
+  function filasAHoja(filas, chat) {
+    const dos = (s) => s.split('-').reverse().join('/');
+    return {
+      columnas: COLUMNAS_SISEP,
+      filas: filasAJson(filas, chat).filas.filter((f) => f.incluir).map((f) => {
+        const [fecha, hora] = f.fecha.split('T');
+        const r = f.reclamo || (f.tipo === 'Reclamo' ? { origen: 'SI' } : null);
+        const valores = [f.id, 'SI', dos(fecha), hora.slice(0, 5), f.direccion, f.observacion, f.operativo, f.subnivel, f.turno, f.zona,
+          f.tipo, f.clasif, f.subclasif, f.acta, f.articulos, f.bultos,
+          (f.fotos || []).join('; '), (f.videos || []).join('; '), f.remitente, f.texto, (f.subclasifExtra || []).join('; '), f.zonaOtro, f.direccionAlt,
+          r ? 'SI' : 'NO', (r && r.expediente) || '', (f.extras && f.extras.observaciones) || '',
+          JSON.stringify({ reclamo: f.reclamo, extras: f.extras, precintos: f.precintos })];
+        return Object.fromEntries(COLUMNAS_SISEP.map((c, i) => [c, valores[i]]));
+      }),
+    };
+  }
+
   const API = { POLIGONOS, EVENTO, PARTIDO, ZONAS_POR_OPERATIVO, TIPOS, SUB_RELEVAMIENTO, SUB_EVENTO, REGLAS_CALLE,
-    convertir, validar, completar, filasAJson, precintosDe, PRECINTO_RUBROS, encontradoDeActa, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
+    convertir, validar, completar, filasAJson, filasAHoja, precintosDe, PRECINTO_RUBROS, encontradoDeActa, alturaSISEP, aplicarReglasCalle, zonaDeTexto };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.VNA = API;
 })(typeof window !== 'undefined' ? window : globalThis);

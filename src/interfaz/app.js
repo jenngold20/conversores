@@ -2,7 +2,7 @@
   const VNA = window.VNA, UB = window.UrbeTransform;
   const IMG_RE = /\.(jpe?g|png|webp|gif|heic|mp4|opus|ogg|m4a|pdf)$/i;
   const CALLES = window.CALLES_COMPARTIDAS, Usig = window.Usig;
-  const { $, esc, bajar, bajarXlsx } = window.Utilidades;
+  const { $, esc, bajar, bajarXlsx, MIME_XLSX } = window.Utilidades;
   const { dosDigitos: dos } = window.Texto;
 
   let filas = [], chatNombre = '', chatTexto = '', nombresFotos = null;
@@ -227,6 +227,7 @@
     $('avisos').innerHTML = fuera.length ? 'No salen en ninguna de las dos descargas hasta corregirlas: ' + fuera.map(esc).join(' · ') : '';
     $('avisos').classList.toggle('alerta', fuera.length > 0);
     $('descargarSisep').disabled = !filas.length || corriendoUsig;
+    $('descargarSisepXlsx').disabled = $('descargarSisep').disabled;
     $('descargarUrbe').disabled = !filas.length || corriendoUsig;
     $('descargarChat').disabled = $('descargarReporte').disabled = !correccion;
   }
@@ -389,6 +390,7 @@
     }
     llenarZonas();
     $('descargarSisep').disabled = false;
+    $('descargarSisepXlsx').disabled = false;
     $('descargarUrbe').disabled = false;
     await convertir();
   });
@@ -420,6 +422,13 @@
     if (!sisep.length) { alert('No hay filas para SISEP con ese filtro.'); return; }
     const json = VNA.filasAJson(sisep, chatNombre);
     bajar(JSON.stringify(json, null, 2), `vna_filas_${chatNombre || 'chat'}.json`, 'application/json');
+  });
+
+  $('descargarSisepXlsx').addEventListener('click', () => {
+    const sisep = filasParaCargar().sisep;
+    if (!sisep.length) { alert('No hay filas para SISEP con ese filtro.'); return; }
+    const hoja = VNA.filasAHoja(sisep, chatNombre);
+    bajar(UB.crearXlsx(hoja.columnas, hoja.filas, 'Reportes'), `vna_filas_${chatNombre || 'chat'}.xlsx`, MIME_XLSX);
   });
 
   // El chat corregido tiene el mismo nombre que el original.

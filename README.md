@@ -4,7 +4,7 @@ Convierten el chat de WhatsApp de un operativo (venta ilegal, evento masivo, par
 
 | Sistema | Qué se genera | Cómo se carga |
 | --- | --- | --- |
-| **SISEP** | un JSON (`vna-filas-v2`) | lo lee el script de Tampermonkey de [`tampermonkey/`](tampermonkey/) y completa el formulario con las fotos |
+| **SISEP** | un Excel o un JSON (`vna-filas-v2`), con los mismos datos | lo lee el script de Tampermonkey de [`tampermonkey/`](tampermonkey/) y completa el formulario con las fotos |
 | **Urbetrack** | un Excel (`records-…-manual-….xlsx`) | se sube a la carga rápida de Urbetrack |
 
 Todo se procesa en el navegador: no hay servidor y el chat no sale de la computadora. La única consulta externa es la verificación de calles contra el geocodificador de USIG, y es opcional.
@@ -15,7 +15,7 @@ Todo se procesa en el navegador: no hay servidor y el chat no sale de la computa
 
 Se elige la carpeta del chat (el `.txt` y las fotos) una sola vez y se revisa una tabla donde cada fila ya viene clasificada. Se descargan:
 
-- el **JSON** para SISEP,
+- el **Excel** o el **JSON** para SISEP,
 - el **Excel** para Urbetrack,
 - el **chat corregido** (`.txt`, con las calles, actas e infractores arreglados) y un **reporte de cambios**.
 
@@ -70,7 +70,7 @@ Los chats reales (con fotos, nombres o teléfonos) no se guardan en este reposit
 
 ## Script de Tampermonkey
 
-[`tampermonkey/sisep_vna_carga_rapida.user.js`](tampermonkey/sisep_vna_carga_rapida.user.js) carga cada fila del JSON en el formulario *Venta no autorizada* de SISEP: operativo, zona, rubros, acta, precintos, qué se hizo y las fotos. La copia publicada no trae la dirección de la planilla compartida de errores; se puede pegar desde el panel del script ("Registro de errores").
+[`tampermonkey/sisep_vna_carga_rapida.user.js`](tampermonkey/sisep_vna_carga_rapida.user.js) carga cada fila del Excel o del JSON en el formulario *Venta no autorizada* de SISEP: operativo, zona, rubros, acta, precintos, qué se hizo y las fotos. La copia publicada no trae la dirección de la planilla compartida de errores; se puede pegar desde el panel del script ("Registro de errores").
 
 ## Cómo contribuir
 

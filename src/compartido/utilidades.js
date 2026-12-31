@@ -34,5 +34,5 @@
   // Excel para subir a Urbetrack, con el nombre que usa su carga rápida: records-<perfil>-manual-<fecha>.xlsx
   const bajarXlsx = (bytes, fechaDmy) => bajar(bytes, `records-${PERFIL_URBETRACK}-manual-${fechaParaArchivo(fechaDmy)}.xlsx`, MIME_XLSX);
 
-  root.Utilidades = { $: porId, esc, sinAcentos, fechaHora, fechaParaArchivo, bajar, bajarXlsx };
+  root.Utilidades = { $: porId, esc, sinAcentos, fechaHora, fechaParaArchivo, bajar, bajarXlsx, MIME_XLSX };
 })(typeof window !== 'undefined' ? window : globalThis);

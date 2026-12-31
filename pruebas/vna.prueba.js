@@ -131,4 +131,24 @@
     t.igual(P('S01377999/26 Llerena 3150 Todos los jueves').direccion, 'Llerena 3150');
     t.igual(P('S01377999/26 LLERENA 3150').direccion, 'LLERENA 3150');
   });
+
+  prueba('SISEP: los reclamos escritos de otra forma quedan como reclamo, sin la palabra en la dirección', (t) => {
+    const r = window.VNA.convertir(chat(
+      ['3:01', 'Relevamiento\nReclamo. Córdoba 1710\nSin incidencias'],
+      ['3:11', 'Reclamo. Córdoba 1710\nSin incidencias'],
+      ['3:21', 'Relevamiento\nCórdoba 1710\nReclamo 1234567\nSin incidencias'],
+    ), { subnivel: 'Patrulla', alturaAjuste: false });
+    t.igual(r.filas.map((f) => [f.direccion, f.reclamo && f.reclamo.origen, f.reclamo && f.reclamo.expediente]), [
+      ['Córdoba 1710', 'SI', ''], ['Córdoba 1710', 'SI', ''], ['Córdoba 1710', 'SI', '1234567'],
+    ]);
+  });
+
+  prueba('SISEP: el Excel lleva las mismas filas que el JSON', (t) => {
+    const filas = window.VNA.convertir(chat(['3:01', 'Relevamiento\nAv Caseros 1100\nSin incidencias']), { subnivel: 'Patrulla' }).filas;
+    const hoja = window.VNA.filasAHoja(filas, 'Chat');
+    const f = window.VNA.filasAJson(filas, 'Chat').filas[0];
+    const x = hoja.filas[0];
+    t.igual([x['Incluir'], x['Fecha'], x['Hora'], x['Dirección'], x['Reclamo'], x['Texto']], ['SI', '19/12/2026', '15:01', f.direccion, 'NO', f.texto]);
+    t.igual(JSON.parse(x['Datos internos (no editar)']), { reclamo: f.reclamo, extras: f.extras, precintos: f.precintos });
+  });
 })();

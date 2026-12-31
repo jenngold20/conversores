@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         SISEP VNA - carga rápida
 // @namespace    local.vna
-// @version      2.0.6.13
-// @description  Carga en el formulario VENTA NO AUTORIZADA de SISEP las filas del JSON que genera el conversor de chats de WhatsApp, con las fotos de la carpeta. Envía solo si se marca ENVIAR, con confirmación antes de empezar.
+// @version      2.0.6.14
+// @description  Carga en el formulario VENTA NO AUTORIZADA de SISEP las filas del Excel o JSON que genera el conversor de chats de WhatsApp, con las fotos de la carpeta. Envía solo si se marca ENVIAR, con confirmación antes de empezar.
 // @match        https://sisep.seguridadciudad.gob.ar/v3.0/apps/formularios/*
 // @require      https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js
 // @run-at       document-idle
@@ -596,6 +596,8 @@ function vnaHoraHHMM(dt) {
 const VNA_RE_EXPEDIENTE = /\b(?!AS\d)[A-Z]{1,3}\d{5,}\s*\/\s*\d{2,4}\b/i;
 function vnaReclamoDeFila(f) {
   const r = f.reclamo || {};
+  if (r.origen === 'NO') return null; // "Reclamo: NO" escrito en el Excel
+  if (r.expediente) return { expediente: String(r.expediente).replace(/\s+/g, '').toUpperCase(), infractor: r.infractor || '' };
   const m = [r.expediente, f.texto, f.observacion].map((t) => String(t || '').match(VNA_RE_EXPEDIENTE)).find(Boolean);
   const expediente = m ? m[0].replace(/\s+/g, '').toUpperCase() : '';
   if (r.origen !== 'SI' && f.tipo !== 'Reclamo' && !expediente) return null;
@@ -809,6 +811,26 @@ function vnaSeparar(s) {
   return vnaTexto(s).split(';').map((x) => x.trim()).filter(Boolean);
 }
 
+// Columnas que solo trae el Excel del conversor: reclamo, precintos, acciones, segundo rubro, "Otros".
+// Lo que está en columnas visibles se puede corregir en Excel y manda sobre los datos internos.
+function vnaDatosExtraDeHoja(r) {
+  if (r['Datos internos (no editar)'] === undefined) return {}; // Excel sin estas columnas: como antes
+  let interno = {};
+  try { interno = JSON.parse(vnaTexto(r['Datos internos (no editar)']) || '{}'); }
+  catch (e) { throw new Error(`Reporte ${vnaTexto(r['ID'])}: la columna "Datos internos" está modificada (volvé a descargar el Excel)`); }
+  const esReclamo = /^s[ií]$/i.test(vnaTexto(r['Reclamo']));
+  const reclamo = Object.assign({}, interno.reclamo, { origen: esReclamo ? 'SI' : 'NO', expediente: esReclamo ? vnaTexto(r['Nº de reclamo']) : '' });
+  const extras = Object.assign({}, interno.extras, { observaciones: vnaTexto(r['Observaciones del formulario']) });
+  const extra = {
+    reclamo, extras, precintos: interno.precintos || [],
+    subclasifExtra: vnaSeparar(r['Otros rubros']),
+    zonaOtro: vnaTexto(r['Lugar (Otros)']),
+    direccionAlt: vnaTexto(r['Dirección alternativa']),
+  };
+  if (!vnaTexto(r['Subclasificación']) && esReclamo) extra.subclasif = String(reclamo.encontrado || '').toUpperCase();
+  return extra;
+}
+
 function vnaFilasDesdeHoja(objs, ssf) {
   const filas = [];
   objs.forEach((r) => {
@@ -838,7 +860,9 @@ function vnaFilasDesdeHoja(objs, ssf) {
       fotos: vnaSeparar(r['Fotos']),
       videos: vnaSeparar(r['Videos (no se cargan)']),
       remitente: vnaTexto(r['Remitente']),
-      texto: vnaTexto(r['Texto']),
+      // Sin recortar: con estos dos se reconoce lo ya cargado, igual que desde el JSON.
+      texto: String(r['Texto'] == null ? '' : r['Texto']),
+      ...vnaDatosExtraDeHoja(r),
     });
   });
   return filas;
@@ -1035,6 +1059,27 @@ function vnaAlturasCandidatas(textoOriginal) {
   return { calle: m[1].trim(), alturas: n % 100 === 0 ? [n, n - 1] : [n] };
 }
 
+// SISEP tiene la General Paz como "Colectora Av Gral Paz" y la encuentra escribiendo "Colectora Paz 10600".
+const VNA_LADOS = '(?:lado\\s+)?(este|oeste|norte|sur|provincia|capital)';
+const VNA_RE_GRAL_PAZ = new RegExp('(?:\\b(colectora)\\s+(?:' + VNA_LADOS + '\\s+)?(?:de\\s+(?:la\\s+)?)?)?' +
+  '(?:\\b(?:av|avda|avenida|autopista|au|acceso)\\b\\.?\\s*)?\\b(?:general|gral|grl)\\b\\.?\\s*paz\\b(?:\\s+(colectora)\\b)?(?:\\s+' + VNA_LADOS + '\\b)?', 'i');
+// "Av General Paz 10600" → "Colectora Paz 10600". En un cruce, solo si dice colectora (la avenida también está).
+function vnaBuscarGralPaz(direccion) {
+  const m = direccion.match(VNA_RE_GRAL_PAZ);
+  if (!m) return direccion;
+  const resto = direccion.slice(m.index + m[0].length);
+  return m[1] || m[3] || /^\s*(?:al\s+)?\d/i.test(resto) ? 'Colectora Paz' + resto : direccion;
+}
+// El lado ("colectora oeste") no entra en la dirección de SISEP: va a Observaciones para que no se pierda.
+function vnaSumarLado(observaciones, texto) {
+  const m = String(texto || '').match(VNA_RE_GRAL_PAZ);
+  const suelto = m && String(texto).match(new RegExp('\\bcolectora\\s+' + VNA_LADOS + '\\b', 'i'));
+  const lado = m && ((m[1] && m[2]) || (m[3] && m[4]) || (suelto && suelto[1]));
+  const nota = lado ? 'Colectora ' + lado.toLowerCase() : '';
+  const actual = String(observaciones || '');
+  return !nota || actual.toLowerCase().includes(nota.toLowerCase()) ? actual : [actual, nota].filter(Boolean).join(' · ');
+}
+
 // El buscador no encuentra "Av.Santa fe" pero sí "Av Santa fe".
 const vnaNormalizarInicioCalle = (texto) => texto.replace(/^(avenida|avda|av)(\.|\s)\s*/i, 'Av ');
 // La base de SISEP no lleva tildes ("Hipolito Yrigoyen", "Belisario Roldan"): escribir la tilde puede dar "ninguna".
@@ -1098,7 +1143,7 @@ async function vnaEsperarSugerencias(maxMs = 20000, antes = '') {
 // Prueba: con y sin "Av"; la altura tal cual y (si termina en 00) la anterior; tolerando un error de una letra o un plural;
 // y al final solo con la primera palabra de la calle y la altura ("Concepcion 4100"), por si hay un error de tipeo más adelante.
 async function vnaElegirDireccion(input, textoOriginal) {
-  const { calle: calleCon, alturas } = vnaAlturasCandidatas(vnaSinTildes(vnaNormalizarInicioCalle(textoOriginal.trim())));
+  const { calle: calleCon, alturas } = vnaAlturasCandidatas(vnaSinTildes(vnaNormalizarInicioCalle(vnaBuscarGralPaz(textoOriginal.trim()))));
   if (!vnaClaves(calleCon).length) throw new Error(`No se reconoce la calle en "${textoOriginal}"`);
   // Variantes de la calle: tal cual; desde la última "Av/Calle" ("Centro comercial Av Rabanal" → "Av Rabanal"); y sin el tipo de vía.
   const desdeVia = (calleCon.match(/\b(?:av|avda|avenida|calle|pasaje|pje)\b\.?\s+.+$/i) || [''])[0];
@@ -1459,6 +1504,8 @@ async function vnaCargarFila(fila, archivosPorNombre) {
   avisos.push(...acciones.avisos);
 
   const extras = Object.assign({}, fila.extras);
+  const conLado = vnaSumarLado(extras.observaciones, `${fila.direccion}\n${fila.texto || ''}`);
+  if (conLado) extras.observaciones = conLado;
   if (fila.tipo === 'Acta de intimación' && fila.acta && !String(extras.observaciones || '').replace(/[\s\/:]/g, '').toUpperCase().includes(fila.acta)) {
     extras.observaciones = `Acta de intimación ${fila.acta}` + (extras.observaciones ? `. ${extras.observaciones}` : '');
   }
@@ -1576,7 +1623,7 @@ const VNA_URL_CONVERSOR = 'https://jenngold20.github.io/conversores/';
 // Filas ya cargadas en este navegador: no se vuelven a cargar hasta tocar "Olvidar cargadas".
 const VNA_LS_CARGADAS = 'vna_cargadas_v1';
 
-const VNA_VERSION = '2.0.6.13 rápida, con reclamos';
+const VNA_VERSION = '2.0.6.14 rápida, con reclamos';
 // Apps Script que escribe cada error en una hoja de Drive (ver registro_errores_apps_script.gs).
 // Por defecto usa la planilla compartida; desde el panel ("Registro de errores") se puede cambiar o desactivar.
 const VNA_LS_REGISTRO = 'vna_url_registro_v2';

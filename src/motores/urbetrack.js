@@ -759,7 +759,7 @@
     return out;
   }
   function crearXlsx(columnas, filas, nombreHoja) {
-    const col = (i) => String.fromCharCode(65 + i);
+    const col = (i) => (i < 26 ? '' : col(Math.floor(i / 26) - 1)) + String.fromCharCode(65 + (i % 26));
     const celda = (v, r, c) => (v === '' || v === undefined || v === null) ? '' :
       '<c r="' + col(c) + r + '" t="inlineStr"><is><t xml:space="preserve">' + escXml(v) + '</t></is></c>';
     let xmlFilas = '<row r="1">' + columnas.map((h, c) => celda(h, 1, c)).join('') + '</row>';
