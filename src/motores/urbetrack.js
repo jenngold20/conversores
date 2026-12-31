@@ -469,6 +469,8 @@
     if (separada) cap = [...separada, ...cap.slice(1)];
     let tipo = tipoOf(cap[0]);
     if (!tipo) return { status: 'revisar', motivo: 'tipo de incidencia no reconocido' };
+    // Dice "Relevamiento" arriba y la disuasión en el relato: es una disuasión.
+    if (tipo === 'Relevamiento' && COMPARTIDO.hayDisuasion(cap.join(' '))) tipo = 'Disuasión';
     if (cap.length < 2) return { status: 'revisar', motivo: 'formato incompleto' };
 
     // "Cuenca 430 sin incidencias" en una sola línea: separar la dirección del resultado
@@ -526,6 +528,8 @@
     }
     let acts = [], detalles = [], infra = null, tieneSin = false;
     for (let l of resto) {
+      // A quién se disuadió, aunque venga en una frase larga ("Disuacion de vendedor de jugos, se pone agresivo").
+      if (tipo === 'Disuasión' && clasificar(l) === 'comentario' && COMPARTIDO.hayDisuasion(l) && (/vendedor|senegal|mantero|artesan|comercio|parrilla|puesto|ambulante/i.test(l) || esFoodTruck(l))) infra = infra || infractorOf(l);
       if (pista && clean(l) === pista) continue;
       if (recorrida && clean(l) === recorrida) continue;
       if (plazaLinea && clean(l) === plazaLinea) continue;

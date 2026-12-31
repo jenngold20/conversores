@@ -50,7 +50,7 @@
     // La intimación se arma como un secuestro y después se le pone su tipo (ponerActa).
     if (f.tipo === 'Acta de intimación') return ['Secuestro', zona, f.direccion, 'AS00000'].join('\n');
     if (esVenta()) {
-      const disuasion = /disu[a-záéíóú]*n\b/i.test(f.texto || '');
+      const disuasion = CALLES.hayDisuasion(f.texto);
       // En Patrulla no va "Relevamiento": va Hoja de ruta (Punto crónico solo si el mensaje lo dice, y eso ya entra por tipoSoloUrb).
       const enPatrulla = $('subnivel').value === 'Patrulla';
       const tipoW = f.tipo === 'Secuestro' ? 'Secuestro' : (disuasion ? 'Disuasión' : enPatrulla ? 'Hoja de ruta' : 'Relevamiento');
@@ -106,7 +106,7 @@
   function ponerDisuasion(fila, texto) {
     if (!/^(PUNTO CRÓNICO|HOJA DE RUTA)$/.test(fila.grupo) || fila.tipoServicio !== 'RELEVAMIENTO') return;
     const t = String(texto || '');
-    if (!/\bdisua[dsc]|\bdisu[a-záéíóú]*n\b/i.test(t) || /\b(?:sin|no se|no hubo|no se realiz[a-záéíóú]*) disua/i.test(t)) return;
+    if (!CALLES.hayDisuasion(t)) return;
     const infra = infractorUrbe(t);
     fila.tipoServicio = 'DISUASIÓN';
     fila.detalleServicio = infra && infra !== 'PARRILLA' ? infra : 'PUESTO DE VENTA AMBULANTE';

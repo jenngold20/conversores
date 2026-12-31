@@ -151,4 +151,9 @@
     t.igual([x['Incluir'], x['Fecha'], x['Hora'], x['Dirección'], x['Reclamo'], x['Texto']], ['SI', '19/12/2026', '15:01', f.direccion, 'NO', f.texto]);
     t.igual(JSON.parse(x['Datos internos (no editar)']), { reclamo: f.reclamo, extras: f.extras, precintos: f.precintos });
   });
+
+  prueba('SISEP: una disuasión que no nombra a quién no queda como "sin incidencias"', (t) => {
+    const f = window.VNA.convertir(chat(['3:01', 'Relevamiento\nOnce\nPaso 398\nDisuacion de jugos']), { subnivel: 'Patrulla' }).filas[0];
+    t.igual([f.subclasif, f.extras.acciones.disuasion], ['VENDEDOR AMBULANTE', true]);
+  });
 })();

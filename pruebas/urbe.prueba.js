@@ -45,4 +45,15 @@
     t.cierto(CALLES.esFinDeSemanaOFeriado(2026, 12, 19), 'sábado');
     t.cierto(!CALLES.esFinDeSemanaOFeriado(2026, 12, 23), 'miércoles hábil');
   });
+
+  prueba('Urbetrack: "Relevamiento" con la disuasión en el relato es una disuasión; "sin disuasión" no', (t) => {
+    const r = Urbe.transformar(chat(
+      ['3:01', 'Relevamiento\nOnce\nPaso 398\nDisuacion de vendedor de jugos congelados se pone agresivo con las inspectoras'],
+      ['3:11', 'Relevamiento\nOnce\nAv. Pueyrredón 100\nSe disuade vendedores de marcianos en simultáneo'],
+      ['3:21', 'Relevamiento\nOnce\nPaso 600\nSin disuasión, sin incidencias'],
+    ), null);
+    t.igual(r.registros.map((x) => [x.tipoServicio, x.detalleServicio]), [
+      ['DISUASIÓN', 'PUESTO DE VENTA AMBULANTE'], ['DISUASIÓN', 'PUESTO DE VENTA AMBULANTE'], ['SIN INCIDENCIAS', 'SIN INCIDENCIAS'],
+    ]);
+  });
 })();

@@ -272,7 +272,17 @@
     return { numero: numero.toUpperCase(), direccion: direccion.replace(/\.$/, '') };
   }
 
+  // ¿El mensaje dice que se disuadió? "Disuasión", "Disuacion de jugos", "se disuade vendedores", aunque arriba diga "Relevamiento".
+  // No cuentan "sin disuasión", "no se pudo disuadir" ni "presencia disuasiva".
+  const RE_DISUASION = /\bdisu(?:ad|ac|as(?!iv))|\bdisu[a-z]*on\b/;
+  const RE_DISUASION_NEGADA = /\b(?:sin|no hubo|no se(?: pudo| puede| logr[a-z]*| realiz[a-z]*)?|no (?:pudimos|podemos|logramos))(?: hacer| realizar)? disu/;
+  function hayDisuasion(texto) {
+    const s = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ');
+    return RE_DISUASION.test(s) && !RE_DISUASION_NEGADA.test(s);
+  }
+
   const CALLES_COMPARTIDAS = {
+    hayDisuasion,
     lineaConAltura,
     sinComisaria,
     lineasCalleZona,
