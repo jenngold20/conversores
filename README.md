@@ -72,6 +72,10 @@ Los chats reales (con fotos, nombres o teléfonos) no se guardan en este reposit
 
 [`tampermonkey/sisep_vna_carga_rapida.user.js`](tampermonkey/sisep_vna_carga_rapida.user.js) carga cada fila del Excel o del JSON en el formulario *Venta no autorizada* de SISEP: operativo, zona, rubros, acta, precintos, qué se hizo y las fotos. La copia publicada no trae la dirección de la planilla compartida de errores; se puede pegar desde el panel del script ("Registro de errores").
 
+[`tampermonkey/urbetrack_carga_rapida.user.js`](tampermonkey/urbetrack_carga_rapida.user.js) carga en Urbetrack el Excel del conversor, con las fotos. Una fila sin foto no se guarda.
+
+Para instalar cualquiera de los dos en otra computadora: abrir el archivo en GitHub, tocar **Raw** y aceptar la instalación en Tampermonkey.
+
 ## Cómo contribuir
 
 1. Cambiar el código en una rama.
