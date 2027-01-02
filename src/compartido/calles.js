@@ -314,7 +314,7 @@
       { re: /hoja de ruta[\s\S]{600,}/i },
     ],
     topes: [/^perette 1100$/i, /^ramos mej[ií]a 1700$/i, /^roque p[ée]rez 4000$/i, /^11 de septiembre 2000$/i, /^(av\.?\s+)?caseros 1100$/i, /^alberto gerchunoff 6000$/i, /^rogelio yrurtia 6100$/i, /^(?:av\.?\s+)?infanta isabel 400$/i,
-      /^(?:av\.?\s+)?guzm[aá]n\s+(?:al\s+)?400$/i],
+      /^(?:av\.?\s+)?guzm[aá]n\s+(?:al\s+)?400$/i, /^castelli 400$/i],
     // Un aviso con hora ("19:00 hs") o de más de 6 palabras no es una dirección: sin dirección, no se carga.
     esAviso: function (t) {
       let s = String(t || '').trim();
@@ -367,6 +367,9 @@
       // Roque Pérez llega hasta el 4000: alturas mayores se cargan como 4000.
       { zona: '*', re: /^roque p[ée]rez\s+(\d+)$/i,
         fn: (m) => (Number(m[1]) > 4000 ? 'Roque Pérez 4000' : m[0]), nota: 'Roque Pérez mayor a 4000 → 4000' },
+      // Castelli llega hasta el 400: alturas mayores se cargan como 400, y al 400 no se le suma uno.
+      { zona: '*', re: /^(?:(?:juan\s+jos[eé]|j\.?\s*j\.?)\s*)?castelli\s+(?:al\s+)?(\d+)$/i,
+        fn: (m) => (Number(m[1]) >= 400 ? 'Castelli 400' : m[0]), nota: 'Castelli 400 o mayor → 400' },
       // Venancio Flores llega desde el 2901: alturas menores se cargan como 2901.
       { zona: '*', re: /^(av\.?\s*)?venancio\s+flores\s+(\d+)$/i,
         fn: (m) => (Number(m[2]) < 2901 ? 'Venancio Flores 2901' : m[0]), nota: 'Venancio Flores menor a 2901 → 2901' },

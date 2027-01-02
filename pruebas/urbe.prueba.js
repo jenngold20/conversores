@@ -40,6 +40,13 @@
     t.igual([bytes[0], bytes[1]], [0x50, 0x4b]); // "PK"
   });
 
+  prueba('Urbetrack: Castelli queda como máximo en 400, sin sumar una', (t) => {
+    const dirs = ['Castelli 400', 'Castelli al 400', 'Castelli 401', 'Castelli 650', 'J. J. Castelli 500', 'Castelli 250'];
+    // Una por una: en un mismo chat, las direcciones repetidas se juntan.
+    const dir = (d) => Urbe.transformar(chat(['3:11', 'Relevamiento\nOnce\n' + d + '\nSin incidencias']), null).registros[0].direccion;
+    t.igual(dirs.map(dir), ['Castelli 400', 'Castelli 400', 'Castelli 400', 'Castelli 400', 'Castelli 400', 'Castelli 250']);
+  });
+
   prueba('Calles: feriados y fines de semana', (t) => {
     t.cierto(CALLES.esFinDeSemanaOFeriado(2026, 12, 25), 'Navidad es feriado');
     t.cierto(CALLES.esFinDeSemanaOFeriado(2026, 12, 19), 'sábado');

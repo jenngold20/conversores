@@ -99,6 +99,12 @@
     t.igual(dir('Relevamiento\nAvellaneda\nAv. Avellaneda y san Nicolas 400\nSin incidencias'), 'San Nicolás 401');
   });
 
+  prueba('SISEP: Castelli queda como máximo en 400, sin sumar una', (t) => {
+    const dir = (d) => VNA.convertir(chat(['3:11', 'Relevamiento\nOnce\n' + d + '\nSin incidencias']), PATRULLA, null).filas[0].direccion;
+    for (const d of ['Castelli 400', 'Castelli al 400', 'Castelli 401', 'Castelli 650', 'J. J. Castelli 500']) t.igual(dir(d), 'Castelli 400');
+    t.igual(dir('Castelli 250'), 'Castelli 250');
+  });
+
   prueba('SISEP: Paso y Castelli (paralelas) se carga como Perón 2659', (t) => {
     const dir = (txt) => VNA.convertir(chat(['3:11', txt]), PATRULLA, null).filas[0].direccion;
     t.igual(dir('Relevamiento\nOnce\nPaso y Castelli\nSin incidencias'), 'Juan Domingo Perón 2659');
